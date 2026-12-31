@@ -17,7 +17,7 @@ export const V2_FEATURES = {
   skyScene: true, // 1 and 8
   iconSidebar: true, // 2
   frostedCards: true, // 3
-  weekStrip: false, // 6
+  weekStrip: true, // 6
   tickUndo: false, // 7
   cardMotion: false, // 9
   // Phase 3: daily use

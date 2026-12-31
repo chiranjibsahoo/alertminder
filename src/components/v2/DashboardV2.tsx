@@ -25,6 +25,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
+import { WeekStrip } from "@/components/v2/WeekStrip";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
   V2ChartSkeleton,
@@ -35,9 +36,11 @@ import {
 } from "@/components/v2/V2LoadStates";
 import {
   formatMoneyINR,
+  formatShortDate,
   formatStoredTime,
   getDefaultLocalDateTimeInput,
   isSameLocalDay,
+  toLocalYmd,
 } from "@/lib/v2/dates";
 import { validateCustomAlertForm } from "@/lib/validation";
 import type {
@@ -124,6 +127,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fPlain={fPlain}
       fSky={fSky}
       fCalm={fCalm}
+      fWeekStrip={fWeekStrip}
     />
   );
 }
@@ -140,6 +144,7 @@ function DashboardV2Inner({
   fPlain,
   fSky,
   fCalm,
+  fWeekStrip,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -149,6 +154,7 @@ function DashboardV2Inner({
   fPlain: boolean;
   fSky: boolean;
   fCalm: boolean;
+  fWeekStrip: boolean;
 }) {
   const {
     user,
@@ -178,6 +184,7 @@ function DashboardV2Inner({
     Record<string, boolean>
   >({});
   const [showClearedToday, setShowClearedToday] = useState(false);
+  const [selectedDayYmd, setSelectedDayYmd] = useState<string | null>(null);
   const [logModalTarget, setLogModalTarget] = useState<{
     id: string;
     title: string;
@@ -373,6 +380,56 @@ function DashboardV2Inner({
 
     return { todayIncoming: incoming, todayCleared: cleared };
   }, [customAlerts, activeReminders, reminders, tickingKeys, fAlertTime]);
+
+  // Day-filtered list when user taps a day on the 7-day WeekStrip
+  const displayedQueueItems = useMemo(() => {
+    if (!fWeekStrip || !selectedDayYmd) return todayIncoming;
+    const todayYmd = toLocalYmd(new Date());
+    if (selectedDayYmd === todayYmd) return todayIncoming;
+
+    const items: UnifiedTodayItem[] = [];
+    const sortedCustom = [...customAlerts].sort((a, b) =>
+      a.alert_at.localeCompare(b.alert_at)
+    );
+    sortedCustom.forEach((a) => {
+      if (a.status !== "pending") return;
+      if (toLocalYmd(a.alert_at) !== selectedDayYmd) return;
+      items.push({
+        key: `custom:${a.id}`,
+        id: a.id,
+        kind: "custom",
+        title: a.title,
+        subtitle: a.alert_type,
+        timeLabel: formatStoredTime(a.alert_at),
+        isLatest: false,
+        autoArrived: false,
+      });
+    });
+
+    activeReminders.forEach((r) => {
+      if (r.due_date !== selectedDayYmd) return;
+      const diff = getDaysDiffFromToday(r.due_date);
+      items.push({
+        key: `bill:${r.id}`,
+        id: r.id,
+        kind: "bill",
+        title: r.title,
+        subtitle: `${displayCategoryName(r.category)}${
+          r.amount ? ` • ${formatMoneyINR(r.amount)}` : ""
+        }`,
+        timeLabel:
+          diff === 0
+            ? "Due Today"
+            : diff < 0
+            ? `Overdue ${Math.abs(diff)}d`
+            : `In ${diff}d`,
+        isLatest: false,
+        autoArrived: false,
+      });
+    });
+
+    return items;
+  }, [fWeekStrip, selectedDayYmd, todayIncoming, customAlerts, activeReminders]);
 
   const handlePocketTick = async (item: UnifiedTodayItem) => {
     setTickingKeys((prev) => ({ ...prev, [item.key]: true }));
@@ -707,10 +764,21 @@ function DashboardV2Inner({
         </div>
       )}
 
+      {/* WEEK STRIP (Phase 2 Item 6) */}
+      {fWeekStrip && !showSkeleton && !showError && (
+        <WeekStrip
+          reminders={reminders}
+          alerts={customAlerts}
+          selectedDayYmd={selectedDayYmd}
+          onSelectDay={setSelectedDayYmd}
+          className={fMobileQueue ? "order-3 md:order-2" : ""}
+        />
+      )}
+
       {/* TOP VISUAL GRAPH & SUMMARY TRIO */}
       <div
         className={`grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up animate-delay-1 ${
-          fMobileQueue ? "order-3 md:order-2" : ""
+          fMobileQueue ? "order-4 md:order-4" : ""
         }`}
       >
         {/* 1. Circular Alert Summary Ring */}
@@ -1050,7 +1118,7 @@ function DashboardV2Inner({
         )}
       </div>
 
-      {/* ONLY TODAY'S ON-QUEUE ALERTS & REMINDERS */}
+      {/* ONLY TODAY'S ON-QUEUE ALERTS & REMINDERS (or chosen WeekStrip day) */}
       <div
         className={`${
           fCalm
@@ -1076,23 +1144,40 @@ function DashboardV2Inner({
                 fCalm ? "text-[#10233f]" : "text-white"
               }`}
             >
-              {fPlain ? "Due today" : "On Queue for Today"}
-              {showSkeleton || showError ? "" : ` (${todayIncoming.length})`}
+              {fWeekStrip && selectedDayYmd
+                ? `Due on ${formatShortDate(selectedDayYmd)}`
+                : fPlain
+                ? "Due today"
+                : "On Queue for Today"}
+              {showSkeleton || showError
+                ? ""
+                : ` (${displayedQueueItems.length})`}
             </h2>
           </div>
-          <Link
-            href="/records"
-            className={
-              fCalm
-                ? "text-sm font-bold text-[#1d5be0] hover:underline inline-flex items-center gap-1"
-                : "px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold hover:bg-amber-300 flex items-center gap-1 shadow-xs"
-            }
-          >
-            <span>
-              {fCalm ? "Manage records" : "Manage All Policies, Cards & Uploads"}
-            </span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          <div className="flex items-center gap-3">
+            {fWeekStrip && selectedDayYmd && (
+              <button
+                type="button"
+                onClick={() => setSelectedDayYmd(null)}
+                className="text-xs font-bold text-[#4a5d7a] hover:text-[#10233f] underline cursor-pointer"
+              >
+                Show today
+              </button>
+            )}
+            <Link
+              href="/records"
+              className={
+                fCalm
+                  ? "text-sm font-bold text-[#1d5be0] hover:underline inline-flex items-center gap-1"
+                  : "px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold hover:bg-amber-300 flex items-center gap-1 shadow-xs"
+              }
+            >
+              <span>
+                {fCalm ? "Manage records" : "Manage All Policies, Cards & Uploads"}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
 
         <div className="p-4 sm:p-5 space-y-2.5">
@@ -1103,23 +1188,25 @@ function DashboardV2Inner({
               message={loadError || "Could not load your alerts"}
               onRetry={fetchSyncedData}
             />
-          ) : todayIncoming.length === 0 ? (
+          ) : displayedQueueItems.length === 0 ? (
             <div className="py-6 px-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-emerald-950">
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                <div className="text-xs sm:text-sm font-semibold">
-                  No alerts or bills due today — your queue is 100% clear!
+                <CheckCircle2 className="w-5 h-5 text-[#1b6e47] shrink-0" />
+                <div className="text-sm font-semibold">
+                  {fWeekStrip && selectedDayYmd
+                    ? `Nothing due on ${formatShortDate(selectedDayYmd)}.`
+                    : "All clear. Nothing left for today."}
                 </div>
               </div>
               <Link
                 href="/records"
-                className="px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-800 text-xs font-bold hover:bg-emerald-100 whitespace-nowrap"
+                className="px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-[#1b6e47] text-xs font-bold hover:bg-emerald-100 whitespace-nowrap"
               >
                 Open Record Book &rarr;
               </Link>
             </div>
           ) : (
-            todayIncoming.map((item) => {
+            displayedQueueItems.map((item) => {
               const isTicking = Boolean(tickingKeys[item.key]);
               return (
                 <div
@@ -1271,7 +1358,7 @@ function DashboardV2Inner({
           fCalm
             ? "v2-card p-4 sm:p-5"
             : "premium-card rounded-2xl p-4 sm:p-5 animate-fade-up animate-delay-3"
-        } ${fMobileQueue ? "order-4" : ""}`}
+        } ${fMobileQueue ? "order-5" : ""}`}
       >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">

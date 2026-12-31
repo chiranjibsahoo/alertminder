@@ -126,3 +126,53 @@
     opacity: 0.45;
   }
 }
+
+/* Phase 1 F2: Responsive summary card with container query */
+[data-ui="v2"] .v2-summary-card {
+  container-type: inline-size;
+  min-width: 0;
+  overflow: hidden;
+}
+
+[data-ui="v2"] .v2-summary-body {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+[data-ui="v2"] .v2-summary-ring {
+  flex-shrink: 0;
+}
+
+[data-ui="v2"] .v2-summary-figures {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+[data-ui="v2"] .v2-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+[data-ui="v2"] .v2-summary-val {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@container (max-width: 350px) {
+  [data-ui="v2"] .v2-summary-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.875rem;
+  }
+
+  [data-ui="v2"] .v2-summary-ring {
+    margin-inline: auto;
+  }
+}

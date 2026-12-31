@@ -7,7 +7,7 @@ export type UiMode = "classic" | "v2";
 export const V2_FEATURES = {
   // Phase 1: fixes
   loadingState: true, // F1
-  summaryLayout: false, // F2
+  summaryLayout: true, // F2
   shortDates: false, // F3
   fullOverlay: false, // F4
   alertTimeFix: false, // F5

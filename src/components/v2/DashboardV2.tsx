@@ -99,6 +99,7 @@ export function DashboardV2(props: DashboardV2Props) {
     <DashboardV2Inner
       {...props}
       fLoading={fLoading}
+      fSummary={fSummary}
     />
   );
 }
@@ -108,8 +109,10 @@ function DashboardV2Inner({
   initialReminders = null,
   initialAlerts = null,
   fLoading,
+  fSummary,
 }: DashboardV2Props & {
   fLoading: boolean;
+  fSummary: boolean;
 }) {
   const {
     user,
@@ -549,13 +552,17 @@ function DashboardV2Inner({
       {/* TOP VISUAL GRAPH & SUMMARY TRIO */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up animate-delay-1">
         {/* 1. Circular Alert Summary Ring */}
-        <div className="lg:col-span-4 premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs sm:text-sm font-extrabold text-blue-950">
+        <div
+          className={`lg:col-span-4 premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600 ${
+            fSummary ? "v2-summary-card" : ""
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
+            <span className="text-xs sm:text-sm font-extrabold text-blue-950 truncate">
               Circular Alert Summary
             </span>
             {!showSkeleton && !showError && (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs">
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs shrink-0">
                 On-Track
               </span>
             )}
@@ -568,8 +575,18 @@ function DashboardV2Inner({
               Summary unavailable until your alerts finish loading.
             </div>
           ) : (
-            <div className="flex items-center gap-4 my-2">
-              <div className="relative w-28 h-28 shrink-0">
+            <div
+              className={
+                fSummary
+                  ? "v2-summary-body my-2"
+                  : "flex items-center gap-4 my-2"
+              }
+            >
+              <div
+                className={`relative w-28 h-28 shrink-0 ${
+                  fSummary ? "v2-summary-ring" : ""
+                }`}
+              >
                 <svg viewBox="0 0 42 42" className="w-full h-full -rotate-90">
                   <defs>
                     <linearGradient
@@ -615,29 +632,75 @@ function DashboardV2Inner({
                 </div>
               </div>
 
-              <div className="space-y-1.5 text-xs flex-1">
-                <div className="flex justify-between px-2 py-1 rounded-lg bg-blue-100/60">
-                  <span className="text-blue-900 font-semibold">Today Queue:</span>
-                  <strong className="text-blue-700">{todayIncoming.length}</strong>
-                </div>
-                <div className="flex justify-between px-2 py-1 rounded-lg bg-violet-100/60">
-                  <span className="text-violet-900 font-semibold">Next 7 Days:</span>
-                  <strong className="text-violet-700">{upcoming7Count}</strong>
-                </div>
-                <div className="flex justify-between px-2 py-1 rounded-lg bg-rose-50">
-                  <span className="text-rose-900 font-semibold">Overdue:</span>
+              <div
+                className={`space-y-1.5 text-xs ${
+                  fSummary ? "v2-summary-figures" : "flex-1"
+                }`}
+              >
+                <div
+                  className={`${
+                    fSummary ? "v2-summary-row" : "flex justify-between"
+                  } px-2 py-1 rounded-lg bg-blue-100/60`}
+                >
+                  <span className="text-blue-900 font-semibold truncate">
+                    Today Queue:
+                  </span>
                   <strong
-                    className={
+                    className={`text-blue-700 ${
+                      fSummary ? "v2-summary-val" : ""
+                    }`}
+                  >
+                    {todayIncoming.length}
+                  </strong>
+                </div>
+                <div
+                  className={`${
+                    fSummary ? "v2-summary-row" : "flex justify-between"
+                  } px-2 py-1 rounded-lg bg-violet-100/60`}
+                >
+                  <span className="text-violet-900 font-semibold truncate">
+                    Next 7 Days:
+                  </span>
+                  <strong
+                    className={`text-violet-700 ${
+                      fSummary ? "v2-summary-val" : ""
+                    }`}
+                  >
+                    {upcoming7Count}
+                  </strong>
+                </div>
+                <div
+                  className={`${
+                    fSummary ? "v2-summary-row" : "flex justify-between"
+                  } px-2 py-1 rounded-lg bg-rose-50`}
+                >
+                  <span className="text-rose-900 font-semibold truncate">
+                    Overdue:
+                  </span>
+                  <strong
+                    className={`${
                       overdueCount > 0 ? "text-rose-600" : "text-emerald-600"
-                    }
+                    } ${fSummary ? "v2-summary-val" : ""}`}
                   >
                     {overdueCount}
                   </strong>
                 </div>
-                <div className="flex justify-between px-2 py-1 rounded-lg bg-emerald-100/60">
-                  <span className="text-emerald-950 font-semibold">Tracked:</span>
-                  <strong className="text-emerald-700">
-                    ₹{(totalScheduledAmount / 1000).toFixed(1)}k
+                <div
+                  className={`${
+                    fSummary ? "v2-summary-row" : "flex justify-between"
+                  } px-2 py-1 rounded-lg bg-emerald-100/60`}
+                >
+                  <span className="text-emerald-950 font-semibold truncate">
+                    Tracked:
+                  </span>
+                  <strong
+                    className={`text-emerald-700 ${
+                      fSummary ? "v2-summary-val" : ""
+                    }`}
+                  >
+                    {fSummary
+                      ? `₹${totalScheduledAmount.toLocaleString("en-IN")}`
+                      : `₹${(totalScheduledAmount / 1000).toFixed(1)}k`}
                   </strong>
                 </div>
               </div>

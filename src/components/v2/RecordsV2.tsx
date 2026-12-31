@@ -27,6 +27,7 @@ import {
   V2ErrorState,
   V2RecordsSkeleton,
 } from "@/components/v2/V2LoadStates";
+import { formatShortDate } from "@/lib/v2/dates";
 import {
   CATEGORY_SUBTYPES,
   extractFieldsFromText,
@@ -104,13 +105,23 @@ export function RecordsV2(props: RecordsV2Props) {
     return <RecordsClassic />;
   }
 
-  return <RecordsV2Inner {...props} fLoading={fLoading} />;
+  return (
+    <RecordsV2Inner
+      {...props}
+      fLoading={fLoading}
+      fShortDates={fShortDates}
+    />
+  );
 }
 
 function RecordsV2Inner({
   initialReminders = null,
   fLoading,
-}: RecordsV2Props & { fLoading: boolean }) {
+  fShortDates,
+}: RecordsV2Props & {
+  fLoading: boolean;
+  fShortDates: boolean;
+}) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialReminders !== null;
 
@@ -866,9 +877,11 @@ function RecordsV2Inner({
                             </div>
                           </td>
 
-                          <td className="p-3.5">
-                            <div className="font-bold text-slate-800">
-                              {rem.due_date}
+                          <td className="p-3.5 whitespace-nowrap">
+                            <div className="font-bold text-slate-800 whitespace-nowrap">
+                              {fShortDates
+                                ? formatShortDate(rem.due_date)
+                                : rem.due_date}
                             </div>
                             {diff < 0 ? (
                               <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">
@@ -978,7 +991,13 @@ function RecordsV2Inner({
             </div>
 
             {/* MOBILE POCKET CARDS VIEW */}
-            <div className="md:hidden divide-y divide-slate-100">
+            <div
+              className={
+                fShortDates
+                  ? "md:hidden p-3 space-y-3 bg-slate-50/70"
+                  : "md:hidden divide-y divide-slate-100"
+              }
+            >
               {filteredReminders.length === 0 ? (
                 <div className="p-7 text-center text-xs text-slate-500">
                   No records in this category. Tap{" "}
@@ -987,25 +1006,33 @@ function RecordsV2Inner({
               ) : (
                 filteredReminders.map((rem) => {
                   const alertOn = rem.reminder_enabled !== false;
+                  const diff = getDaysDiffFromToday(rem.due_date);
+                  const dueLabel = fShortDates
+                    ? formatShortDate(rem.due_date)
+                    : rem.due_date;
                   return (
                     <div
                       key={rem.id}
                       onClick={() => setBookModalItem(rem)}
-                      className="p-4 space-y-2.5 text-xs active:bg-blue-50/40"
+                      className={
+                        fShortDates
+                          ? "p-4 rounded-2xl border border-slate-200 bg-white shadow-xs space-y-2.5 text-sm active:bg-blue-50/40"
+                          : "p-4 space-y-2.5 text-xs active:bg-blue-50/40"
+                      }
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <span
-                            className={`inline-block px-2 py-0.5 text-[10px] font-bold rounded border mb-1 ${getCategoryBadge(
+                            className={`inline-block px-2 py-0.5 text-[11px] font-bold rounded border mb-1 ${getCategoryBadge(
                               rem.category
                             )}`}
                           >
                             {displayCategoryName(rem.category)}
                           </span>
-                          <div className="font-bold text-slate-900 text-sm">
+                          <div className="font-bold text-slate-900 text-sm break-words">
                             {rem.title}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {rem.policy_type ? `${rem.policy_type} • ` : ""}
                             {rem.policy_number
                               ? `#${rem.policy_number}`
@@ -1013,11 +1040,14 @@ function RecordsV2Inner({
                           </div>
                         </div>
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleToggleAlert(rem);
                           }}
-                          className={`px-2 py-1 rounded-full text-[10px] font-bold border ${
+                          className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold border shrink-0 whitespace-nowrap ${
+                            fShortDates ? "min-h-[36px]" : ""
+                          } ${
                             alertOn
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                               : "bg-slate-100 text-slate-500 border-slate-200"
@@ -1029,15 +1059,28 @@ function RecordsV2Inner({
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                        <span className="text-xs font-extrabold text-[#2563EB]">
-                          {rem.amount
-                            ? `₹${Number(rem.amount).toLocaleString("en-IN")}`
-                            : "—"}{" "}
-                          <span className="font-normal text-slate-500">
-                            • Due {rem.due_date}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="font-extrabold text-[#2563EB] whitespace-nowrap">
+                            {rem.amount
+                              ? `₹${Number(rem.amount).toLocaleString("en-IN")}`
+                              : "—"}
                           </span>
-                        </span>
+                          <span className="text-slate-400">•</span>
+                          <span className="font-semibold text-slate-700 whitespace-nowrap">
+                            Due {dueLabel}
+                          </span>
+                          {fShortDates && diff < 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold whitespace-nowrap">
+                              Overdue {Math.abs(diff)}d
+                            </span>
+                          )}
+                          {fShortDates && diff === 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold whitespace-nowrap">
+                              Due Today
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -1049,12 +1092,12 @@ function RecordsV2Inner({
                                 subtitle: displayCategoryName(rem.category),
                               });
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200 text-[10px] font-extrabold"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-violet-50 text-violet-800 border border-violet-200 text-xs font-bold"
                           >
-                            <History className="w-3 h-3" />
-                            <span>View Log</span>
+                            <History className="w-3.5 h-3.5" />
+                            <span>Log</span>
                           </button>
-                          <span className="text-[11px] font-bold text-[#2563EB]">
+                          <span className="text-xs font-bold text-[#2563EB] whitespace-nowrap">
                             View Book &rarr;
                           </span>
                         </div>
@@ -1636,24 +1679,30 @@ function RecordsV2Inner({
                 <div className="text-[10px] font-bold uppercase text-slate-400">
                   Start / Taken Date
                 </div>
-                <div className="font-bold text-slate-800 mt-0.5">
-                  {bookModalItem.start_date || "—"}
+                <div className="font-bold text-slate-800 mt-0.5 whitespace-nowrap">
+                  {fShortDates
+                    ? formatShortDate(bookModalItem.start_date)
+                    : bookModalItem.start_date || "—"}
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
                 <div className="text-[10px] font-bold uppercase text-slate-400">
                   Maturity / Expiry
                 </div>
-                <div className="font-bold text-slate-800 mt-0.5">
-                  {bookModalItem.maturity_date || "—"}
+                <div className="font-bold text-slate-800 mt-0.5 whitespace-nowrap">
+                  {fShortDates
+                    ? formatShortDate(bookModalItem.maturity_date)
+                    : bookModalItem.maturity_date || "—"}
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
                 <div className="text-[10px] font-bold uppercase text-amber-800">
                   Next Due ({bookModalItem.frequency.replace("_", " ")})
                 </div>
-                <div className="font-extrabold text-amber-950 mt-0.5">
-                  {bookModalItem.due_date}
+                <div className="font-extrabold text-amber-950 mt-0.5 whitespace-nowrap">
+                  {fShortDates
+                    ? formatShortDate(bookModalItem.due_date)
+                    : bookModalItem.due_date}
                 </div>
               </div>
             </div>

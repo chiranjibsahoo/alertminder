@@ -8,7 +8,7 @@ export const V2_FEATURES = {
   // Phase 1: fixes
   loadingState: true, // F1
   summaryLayout: true, // F2
-  shortDates: false, // F3
+  shortDates: true, // F3
   fullOverlay: false, // F4
   alertTimeFix: false, // F5
   mobileQueueFirst: false, // F6

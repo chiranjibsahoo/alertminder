@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import {
   SESSION_COOKIE_NAME,
   getProfileById,
@@ -19,6 +20,7 @@ export async function getV2ServerBootstrap(options: {
   includeAlerts?: boolean;
 }): Promise<V2ServerBootstrap> {
   try {
+    await connection();
     const store = await cookies();
     const token = store.get(SESSION_COOKIE_NAME)?.value;
     if (!token) {

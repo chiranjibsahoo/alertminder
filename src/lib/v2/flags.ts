@@ -6,7 +6,7 @@ export type UiMode = "classic" | "v2";
 // Keep every item false until it has been built and tested.
 export const V2_FEATURES = {
   // Phase 1: fixes
-  loadingState: false, // F1
+  loadingState: true, // F1
   summaryLayout: false, // F2
   shortDates: false, // F3
   fullOverlay: false, // F4

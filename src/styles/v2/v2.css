@@ -105,8 +105,24 @@
 @media (prefers-reduced-motion: reduce) {
   [data-ui="v2"] .v2-cloud,
   [data-ui="v2"] .v2-sun,
-  [data-ui="v2"] .v2-rise {
+  [data-ui="v2"] .v2-rise,
+  [data-ui="v2"] .v2-skeleton {
     transition: none;
     animation: none;
+  }
+}
+
+/* Phase 1 F1: Loading skeletons */
+[data-ui="v2"] .v2-skeleton {
+  background-color: #dbe4f0;
+  animation: v2-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes v2-pulse {
+  0%, 100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.45;
   }
 }

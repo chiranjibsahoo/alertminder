@@ -23,6 +23,7 @@ import DashboardClassic from "@/app/DashboardClassic";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
+import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
   V2ChartSkeleton,
@@ -100,6 +101,7 @@ export function DashboardV2(props: DashboardV2Props) {
       {...props}
       fLoading={fLoading}
       fSummary={fSummary}
+      fOverlay={fOverlay}
     />
   );
 }
@@ -110,9 +112,11 @@ function DashboardV2Inner({
   initialAlerts = null,
   fLoading,
   fSummary,
+  fOverlay,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
+  fOverlay: boolean;
 }) {
   const {
     user,
@@ -1057,14 +1061,22 @@ function DashboardV2Inner({
 
       {showSkeleton && <V2SkeletonBlock className="sr-only" label="Loading dashboard" />}
 
-      {logModalTarget && (
-        <AlertHistoryModal
-          itemId={logModalTarget.id}
-          itemTitle={logModalTarget.title}
-          itemSubtitle={logModalTarget.subtitle}
-          onClose={() => setLogModalTarget(null)}
-        />
-      )}
+      {logModalTarget &&
+        (fOverlay ? (
+          <AlertHistoryModalV2
+            itemId={logModalTarget.id}
+            itemTitle={logModalTarget.title}
+            itemSubtitle={logModalTarget.subtitle}
+            onClose={() => setLogModalTarget(null)}
+          />
+        ) : (
+          <AlertHistoryModal
+            itemId={logModalTarget.id}
+            itemTitle={logModalTarget.title}
+            itemSubtitle={logModalTarget.subtitle}
+            onClose={() => setLogModalTarget(null)}
+          />
+        ))}
     </div>
   );
 }

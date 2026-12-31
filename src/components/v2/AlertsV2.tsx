@@ -5,6 +5,7 @@ import { Bell, Check, Clock, History, Mail, RefreshCw, Trash2, Zap } from "lucid
 import AlertsClassic from "@/app/alerts/AlertsClassic";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
+import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { useV2 } from "@/components/v2/UiProvider";
 import { V2ErrorState, V2QueueSkeleton } from "@/components/v2/V2LoadStates";
 import { validateCustomAlertForm } from "@/lib/validation";
@@ -37,13 +38,16 @@ export function AlertsV2(props: AlertsV2Props) {
     return <AlertsClassic />;
   }
 
-  return <AlertsV2Inner {...props} fLoading={fLoading} />;
+  return (
+    <AlertsV2Inner {...props} fLoading={fLoading} fOverlay={fOverlay} />
+  );
 }
 
 function AlertsV2Inner({
   initialAlerts = null,
   fLoading,
-}: AlertsV2Props & { fLoading: boolean }) {
+  fOverlay,
+}: AlertsV2Props & { fLoading: boolean; fOverlay: boolean }) {
   const { notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialAlerts !== null;
 
@@ -537,14 +541,22 @@ function AlertsV2Inner({
         </>
       )}
 
-      {logModalTarget && (
-        <AlertHistoryModal
-          itemId={logModalTarget.id}
-          itemTitle={logModalTarget.title}
-          itemSubtitle={logModalTarget.subtitle}
-          onClose={() => setLogModalTarget(null)}
-        />
-      )}
+      {logModalTarget &&
+        (fOverlay ? (
+          <AlertHistoryModalV2
+            itemId={logModalTarget.id}
+            itemTitle={logModalTarget.title}
+            itemSubtitle={logModalTarget.subtitle}
+            onClose={() => setLogModalTarget(null)}
+          />
+        ) : (
+          <AlertHistoryModal
+            itemId={logModalTarget.id}
+            itemTitle={logModalTarget.title}
+            itemSubtitle={logModalTarget.subtitle}
+            onClose={() => setLogModalTarget(null)}
+          />
+        ))}
     </div>
   );
 }

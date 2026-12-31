@@ -9,7 +9,7 @@ export const V2_FEATURES = {
   loadingState: true, // F1
   summaryLayout: true, // F2
   shortDates: true, // F3
-  fullOverlay: false, // F4
+  fullOverlay: true, // F4
   alertTimeFix: false, // F5
   mobileQueueFirst: false, // F6
   plainLabels: false, // F7

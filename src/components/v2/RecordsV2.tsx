@@ -22,6 +22,8 @@ import {
 import RecordsClassic from "@/app/records/RecordsClassic";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
+import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
+import { V2Modal } from "@/components/v2/V2Modal";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
   V2ErrorState,
@@ -110,6 +112,7 @@ export function RecordsV2(props: RecordsV2Props) {
       {...props}
       fLoading={fLoading}
       fShortDates={fShortDates}
+      fOverlay={fOverlay}
     />
   );
 }
@@ -118,9 +121,11 @@ function RecordsV2Inner({
   initialReminders = null,
   fLoading,
   fShortDates,
+  fOverlay,
 }: RecordsV2Props & {
   fLoading: boolean;
   fShortDates: boolean;
+  fOverlay: boolean;
 }) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialReminders !== null;
@@ -1112,9 +1117,9 @@ function RecordsV2Inner({
       </div>
 
       {/* ADD / EDIT MODAL */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl animate-fade-up my-auto max-h-[92vh] overflow-y-auto">
+      {modalOpen && (() => {
+        const modalContent = (
+          <>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="font-extrabold text-slate-900 text-base">
@@ -1127,8 +1132,10 @@ function RecordsV2Inner({
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-2xl leading-none cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-2xl leading-none cursor-pointer"
               >
                 &times;
               </button>
@@ -1602,20 +1609,37 @@ function RecordsV2Inner({
                 </button>
               </div>
             </form>
+          </>
+        );
+        if (fOverlay) {
+          return (
+            <V2Modal
+              open
+              onClose={() => setModalOpen(false)}
+              ariaLabel={
+                editingItem
+                  ? "Edit Policy, Card or Bill Record"
+                  : "Add Policy, Card or Bill Record"
+              }
+              panelClassName="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
+            >
+              {modalContent}
+            </V2Modal>
+          );
+        }
+        return (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl animate-fade-up my-auto max-h-[92vh] overflow-y-auto">
+              {modalContent}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* FULL DIGITAL RECORD BOOK POP-UP MODAL */}
-      {bookModalItem && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
-          onClick={() => setBookModalItem(null)}
-        >
-          <div
-            className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-fade-up"
-            onClick={(e) => e.stopPropagation()}
-          >
+      {bookModalItem && (() => {
+        const bookContent = (
+          <div className="space-y-4">
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
@@ -1637,8 +1661,10 @@ function RecordsV2Inner({
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setBookModalItem(null)}
-                className="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-2xl leading-none cursor-pointer"
               >
                 &times;
               </button>
@@ -1814,17 +1840,50 @@ function RecordsV2Inner({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+        if (fOverlay) {
+          return (
+            <V2Modal
+              open
+              onClose={() => setBookModalItem(null)}
+              ariaLabel={`Record details for ${bookModalItem.title}`}
+              panelClassName="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl my-auto max-h-[90vh] overflow-y-auto"
+            >
+              {bookContent}
+            </V2Modal>
+          );
+        }
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+            onClick={() => setBookModalItem(null)}
+          >
+            <div
+              className="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto max-h-[90vh] overflow-y-auto animate-fade-up"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {bookContent}
+            </div>
+          </div>
+        );
+      })()}
 
-      {logModalTarget && (
-        <AlertHistoryModal
-          itemId={logModalTarget.id}
-          itemTitle={logModalTarget.title}
-          itemSubtitle={logModalTarget.subtitle}
-          onClose={() => setLogModalTarget(null)}
-        />
-      )}
+      {logModalTarget &&
+        (fOverlay ? (
+          <AlertHistoryModalV2
+            itemId={logModalTarget.id}
+            itemTitle={logModalTarget.title}
+            itemSubtitle={logModalTarget.subtitle}
+            onClose={() => setLogModalTarget(null)}
+          />
+        ) : (
+          <AlertHistoryModal
+            itemId={logModalTarget.id}
+            itemTitle={logModalTarget.title}
+            itemSubtitle={logModalTarget.subtitle}
+            onClose={() => setLogModalTarget(null)}
+          />
+        ))}
     </div>
   );
 }

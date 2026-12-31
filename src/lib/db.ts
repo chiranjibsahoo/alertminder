@@ -1,4 +1,5 @@
 import fs from "fs";
+import os from "os";
 import path from "path";
 import crypto from "crypto";
 import { cookies } from "next/headers";
@@ -75,7 +76,9 @@ interface LocalDatabaseSchema {
 }
 
 const CURRENT_SCHEMA_VERSION = 4;
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "alertminder-data")
+  : path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "alertminder-store.json");
 
 export function getTodayIstDate(): string {

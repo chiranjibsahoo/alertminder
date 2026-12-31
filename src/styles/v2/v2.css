@@ -1,0 +1,112 @@
+[data-ui="v2"] {
+  --v2-bg: #f4f8fd;
+  --v2-card: #ffffff;
+  --v2-ink: #10233f;
+  --v2-muted: #4a5d7a;
+  --v2-line: #d5deea;
+  --v2-accent: #1d5be0;
+  --v2-on-accent: #ffffff;
+  --v2-late: #b3261e;
+  --v2-soon: #8a5300;
+  --v2-paid: #1b6e47;
+}
+
+[data-ui="v2"][data-theme="dark"] {
+  --v2-bg: #0f1724;
+  --v2-card: #18243a;
+  --v2-ink: #eef3fb;
+  --v2-muted: #a9b7cd;
+  --v2-line: #2c3c57;
+  --v2-accent: #8db4ff;
+  --v2-on-accent: #0f1724;
+  --v2-late: #ff9a92;
+  --v2-soon: #f3c069;
+  --v2-paid: #7fd6a8;
+}
+
+[data-ui="v2"] .v2-sky {
+  --sky-top: #5fa5ee;
+  --sky-low: #cfe7fb;
+  --sky-ink: #10233f;
+  --sun: #ffd35c;
+  --cloud: #ffffff;
+  --hill-far: #a9c9e8;
+  --hill-mid: #7fb0a6;
+  --hill-near: #4f8f7d;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  min-height: 300px;
+  padding: clamp(16px, 3vw, 32px);
+  color: var(--sky-ink);
+  background: linear-gradient(var(--sky-top), var(--sky-low));
+}
+[data-ui="v2"] .v2-sky[data-period="dawn"] {
+  --sky-top: #f7b89a;
+  --sky-low: #ffe9d2;
+  --sky-ink: #3a1f3d;
+  --hill-far: #e8b7ae;
+  --hill-mid: #b88f9a;
+  --hill-near: #7d6a86;
+}
+[data-ui="v2"] .v2-sky[data-period="dusk"] {
+  --sky-top: #f0a08a;
+  --sky-low: #ffdcb5;
+  --sky-ink: #3a1f3d;
+  --sun: #fff0b8;
+  --hill-far: #d99a94;
+  --hill-mid: #96708c;
+  --hill-near: #5b4a70;
+}
+[data-ui="v2"] .v2-sky[data-period="night"] {
+  --sky-top: #0f1c3f;
+  --sky-low: #2c4a7a;
+  --sky-ink: #ffffff;
+  --sun: #f4f1dc;
+  --cloud: #3a5078;
+  --hill-far: #26406c;
+  --hill-mid: #1c3357;
+  --hill-near: #142642;
+}
+[data-ui="v2"] .v2-sky svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-ui="v2"] .v2-sky-content {
+  position: relative;
+}
+[data-ui="v2"] .v2-cloud {
+  transition: transform 0.9s ease-out, opacity 0.9s ease-out;
+}
+[data-ui="v2"] .v2-cloud[data-gone="true"] {
+  transform: translateX(260px);
+  opacity: 0;
+}
+[data-ui="v2"] .v2-sun {
+  transition: transform 0.9s ease-out;
+}
+[data-ui="v2"] .v2-rise {
+  animation: v2-rise 0.35s ease-out both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+@keyframes v2-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (max-width: 560px) {
+  [data-ui="v2"] .v2-sky svg {
+    height: 430px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui="v2"] .v2-cloud,
+  [data-ui="v2"] .v2-sun,
+  [data-ui="v2"] .v2-rise {
+    transition: none;
+    animation: none;
+  }
+}

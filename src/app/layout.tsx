@@ -4,6 +4,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { AppShell } from "@/components/AppShell";
+// UI-V2 START
+import "@/styles/v2/v2.css";
+import { UiModeShell } from "@/components/v2/UiModeShell";
+// UI-V2 END
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -44,9 +48,15 @@ export default function RootLayout({
     >
       <body className="min-h-full text-slate-900">
         <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
-          <AuthProvider>
-            <AppShell>{children}</AppShell>
-          </AuthProvider>
+          {/* UI-V2 START */}
+          <UiModeShell>
+          {/* UI-V2 END */}
+            <AuthProvider>
+              <AppShell>{children}</AppShell>
+            </AuthProvider>
+          {/* UI-V2 START */}
+          </UiModeShell>
+          {/* UI-V2 END */}
         </Suspense>
       </body>
     </html>

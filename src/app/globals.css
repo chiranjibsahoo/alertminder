@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #edf2fc;
+  --foreground: #0f172a;
+  --primary: #2563eb;
+  --amber: #f59e0b;
+  --emerald: #10b981;
+  --violet: #7c3aed;
+  --rose: #e11d48;
 }
 
 @theme inline {
@@ -12,15 +17,227 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+body {
+  background-color: #edf2fc;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.16) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.13) 0px, transparent 44%),
+    radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.13) 0px, transparent 48%),
+    radial-gradient(at 0% 100%, rgba(245, 158, 11, 0.12) 0px, transparent 45%);
+  background-attachment: fixed;
+  color: #0f172a;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tickSlideAway {
+  0% {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+    background-color: rgba(236, 253, 245, 0.95);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.01) translateX(4px);
+    background-color: rgba(209, 250, 229, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96) translateX(36px);
+  }
+}
+
+@keyframes floatPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.82;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet-up {
+  animation: sheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-tick-away {
+  animation: tickSlideAway 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-delay-1 {
+  animation-delay: 60ms;
+}
+
+.animate-delay-2 {
+  animation-delay: 120ms;
+}
+
+.animate-delay-3 {
+  animation-delay: 180ms;
+}
+
+.animate-pulse-soft {
+  animation: floatPulse 2.4s ease-in-out infinite;
+}
+
+/* Crisp Section & Card Separation — clearly visible AT REST without hover */
+.premium-card {
+  background: #ffffff;
+  border: 2px solid #94a3b8;
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.08),
+    0 10px 24px -8px rgba(37, 99, 235, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.premium-card:hover {
+  border-color: #2563eb;
+  box-shadow:
+    0 6px 18px rgba(37, 99, 235, 0.12),
+    0 16px 32px -10px rgba(79, 70, 229, 0.18);
+}
+
+.vibrant-banner {
+  background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 52%, #7c3aed 100%);
+  box-shadow: 0 12px 30px -10px rgba(79, 70, 229, 0.45);
+}
+
+/* ============================================================================
+   GLOBAL CRISP TABLE GRID LINES, ZEBRA STRIPING & COLORED HEADERS
+   ============================================================================ */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  border: 1.5px solid #94a3b8;
+}
+
+table thead tr {
+  background: linear-gradient(90deg, #e0e7ff 0%, #dbeafe 55%, #e0e7ff 100%) !important;
+  border-bottom: 2px solid #6366f1 !important;
+}
+
+table thead th {
+  color: #1e3a8a !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  border-right: 1.5px solid #94a3b8 !important;
+}
+
+table thead th:last-child {
+  border-right: none !important;
+}
+
+table tbody tr {
+  border-bottom: 1.5px solid #94a3b8 !important;
+  background-color: #ffffff;
+  transition: background-color 0.15s ease;
+}
+
+table tbody tr:nth-child(even) {
+  background-color: #f1f5f9;
+}
+
+table tbody tr:hover {
+  background-color: #dbeafe !important;
+}
+
+table tbody td {
+  border-right: 1.5px solid #cbd5e1 !important;
+  vertical-align: middle;
+}
+
+table tbody td:last-child {
+  border-right: none !important;
+}
+
+/* ============================================================================
+   GLOBAL CRISP FORM INPUT, SELECT & TEXTAREA BORDERS (HIGH VISIBILITY)
+   ============================================================================ */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+main select,
+main textarea,
+.fixed input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.fixed select,
+.fixed textarea {
+  border-width: 1.5px;
+  border-color: #94a3b8;
+  background-color: #f8fafc;
+  color: #0f172a;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):hover,
+main select:hover,
+main textarea:hover,
+.fixed input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):hover,
+.fixed select:hover,
+.fixed textarea:hover {
+  border-color: #64748b;
+  background-color: #ffffff;
+}
+
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
+main select:focus,
+main textarea:focus,
+.fixed input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):focus,
+.fixed select:focus,
+.fixed textarea:focus {
+  outline: none;
+  border-color: #2563eb !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* Preserve explicit amber/emerald auto-fill status borders */
+.border-amber-400 {
+  border-color: #f59e0b !important;
+  background-color: #fffbeb !important;
+}
+
+.border-emerald-300 {
+  border-color: #10b981 !important;
+  background-color: #ecfdf5 !important;
+}
+
+.protected-no-select {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.protected-no-select input,
+.protected-no-select textarea,
+.protected-no-select select,
+.protected-no-select code {
+  -webkit-user-select: text;
+  user-select: text;
 }

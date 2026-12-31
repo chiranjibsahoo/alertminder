@@ -32,6 +32,13 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.local.example
+
+# local persistent store & android signing keystores
+/data/
+/android-app/build/
+*.keystore
+*.jks
 
 # vercel
 .vercel

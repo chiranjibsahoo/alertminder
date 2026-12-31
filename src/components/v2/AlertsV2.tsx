@@ -8,6 +8,11 @@ import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { useV2 } from "@/components/v2/UiProvider";
 import { V2ErrorState, V2QueueSkeleton } from "@/components/v2/V2LoadStates";
+import {
+  formatStoredDateTime,
+  formatStoredTime,
+  isSameLocalDay,
+} from "@/lib/v2/dates";
 import { validateCustomAlertForm } from "@/lib/validation";
 import type { CustomAlert, CustomAlertType } from "@/lib/types";
 
@@ -39,7 +44,12 @@ export function AlertsV2(props: AlertsV2Props) {
   }
 
   return (
-    <AlertsV2Inner {...props} fLoading={fLoading} fOverlay={fOverlay} />
+    <AlertsV2Inner
+      {...props}
+      fLoading={fLoading}
+      fOverlay={fOverlay}
+      fAlertTime={fAlertTime}
+    />
   );
 }
 
@@ -47,7 +57,12 @@ function AlertsV2Inner({
   initialAlerts = null,
   fLoading,
   fOverlay,
-}: AlertsV2Props & { fLoading: boolean; fOverlay: boolean }) {
+  fAlertTime,
+}: AlertsV2Props & {
+  fLoading: boolean;
+  fOverlay: boolean;
+  fAlertTime: boolean;
+}) {
   const { notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialAlerts !== null;
 
@@ -178,21 +193,32 @@ function AlertsV2Inner({
     }
   };
 
-  const todayPrefix = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayPrefix = now.toISOString().slice(0, 10);
   const pending = alerts.filter((a) => a.status === "pending");
-  const todayList = pending.filter(
-    (a) => new Date(a.alert_at).toISOString().slice(0, 10) === todayPrefix
+  const todayList = pending.filter((a) =>
+    fAlertTime
+      ? isSameLocalDay(a.alert_at, now)
+      : new Date(a.alert_at).toISOString().slice(0, 10) === todayPrefix
   );
-  const upcomingList = pending.filter(
-    (a) => new Date(a.alert_at).toISOString().slice(0, 10) !== todayPrefix
+  const upcomingList = pending.filter((a) =>
+    fAlertTime
+      ? !isSameLocalDay(a.alert_at, now)
+      : new Date(a.alert_at).toISOString().slice(0, 10) !== todayPrefix
   );
   const completedList = alerts.filter((a) => a.status === "completed");
 
-  const formatAlertTime = (iso: string) =>
-    new Date(iso).toLocaleString("en-IN", {
+  const formatAlertTime = (iso: string, todayOnly = false) => {
+    if (fAlertTime) {
+      return todayOnly
+        ? formatStoredTime(iso)
+        : formatStoredDateTime(iso, now);
+    }
+    return new Date(iso).toLocaleString("en-IN", {
       dateStyle: "medium",
       timeStyle: "short",
     });
+  };
 
   const showSkeleton = fLoading && !hasLoaded && !loadError;
   const showError = fLoading && Boolean(loadError);
@@ -368,9 +394,9 @@ function AlertsV2Inner({
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-3 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1 font-semibold text-amber-700">
+                        <span className="inline-flex items-center gap-1 font-semibold text-amber-700 whitespace-nowrap">
                           <Clock className="w-3.5 h-3.5" />
-                          {formatAlertTime(item.alert_at)}
+                          {formatAlertTime(item.alert_at, true)}
                         </span>
                         <span>&bull;</span>
                         <span>

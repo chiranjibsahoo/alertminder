@@ -32,6 +32,11 @@ import {
   V2SkeletonBlock,
   V2SummaryCardSkeleton,
 } from "@/components/v2/V2LoadStates";
+import {
+  formatStoredTime,
+  getDefaultLocalDateTimeInput,
+  isSameLocalDay,
+} from "@/lib/v2/dates";
 import { validateCustomAlertForm } from "@/lib/validation";
 import type {
   CustomAlert,
@@ -102,6 +107,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fLoading={fLoading}
       fSummary={fSummary}
       fOverlay={fOverlay}
+      fAlertTime={fAlertTime}
     />
   );
 }
@@ -113,10 +119,12 @@ function DashboardV2Inner({
   fLoading,
   fSummary,
   fOverlay,
+  fAlertTime,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
   fOverlay: boolean;
+  fAlertTime: boolean;
 }) {
   const {
     user,
@@ -154,7 +162,9 @@ function DashboardV2Inner({
 
   const [qaTitle, setQaTitle] = useState("");
   const [qaType, setQaType] = useState<CustomAlertType>("Meeting");
-  const [qaTime, setQaTime] = useState("2026-12-26T21:30");
+  const [qaTime, setQaTime] = useState(() =>
+    fAlertTime ? getDefaultLocalDateTimeInput() : "2026-12-26T21:30"
+  );
   const [qaSyncGcal, setQaSyncGcal] = useState(true);
 
   const fetchSyncedData = useCallback(async () => {
@@ -272,16 +282,21 @@ function DashboardV2Inner({
     );
     sortedCustom.forEach((a, index) => {
       const d = new Date(a.alert_at);
-      const localDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
-        2,
-        "0"
-      )}-${String(d.getDate()).padStart(2, "0")}`;
-      if (localDate !== todayLocalStr) return;
+      if (fAlertTime) {
+        if (!isSameLocalDay(a.alert_at, now)) return;
+      } else {
+        const localDate = `${d.getFullYear()}-${String(
+          d.getMonth() + 1
+        ).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        if (localDate !== todayLocalStr) return;
+      }
 
-      const tStr = d.toLocaleTimeString("en-IN", {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+      const tStr = fAlertTime
+        ? formatStoredTime(a.alert_at)
+        : d.toLocaleTimeString("en-IN", {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
       if (a.status === "completed" && !tickingKeys[`custom:${a.id}`]) {
         cleared.push({
           key: `done-c-${a.id}`,
@@ -333,7 +348,7 @@ function DashboardV2Inner({
       });
 
     return { todayIncoming: incoming, todayCleared: cleared };
-  }, [customAlerts, activeReminders, reminders, tickingKeys]);
+  }, [customAlerts, activeReminders, reminders, tickingKeys, fAlertTime]);
 
   const handlePocketTick = async (item: UnifiedTodayItem) => {
     setTickingKeys((prev) => ({ ...prev, [item.key]: true }));

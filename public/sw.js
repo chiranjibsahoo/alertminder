@@ -23,7 +23,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET" || req.url.includes("/api/")) {
+  // UI-V2 START
+  if (req.method !== "GET" || req.url.includes("/api/") || req.url.includes("/ui/")) {
+  // UI-V2 END
     return;
   }
   event.respondWith(

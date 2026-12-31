@@ -23,6 +23,7 @@ import RecordsClassic from "@/app/records/RecordsClassic";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
+import { CategoryPillV2 } from "@/components/v2/CategoryPillV2";
 import { V2Modal } from "@/components/v2/V2Modal";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
@@ -102,8 +103,9 @@ export function RecordsV2(props: RecordsV2Props) {
   const fShortDates = useV2("shortDates");
   const fOverlay = useV2("fullOverlay");
   const fPlain = useV2("plainLabels");
+  const fCalm = useV2("frostedCards");
 
-  if (!fLoading && !fShortDates && !fOverlay && !fPlain) {
+  if (!fLoading && !fShortDates && !fOverlay && !fPlain && !fCalm) {
     return <RecordsClassic />;
   }
 
@@ -114,6 +116,7 @@ export function RecordsV2(props: RecordsV2Props) {
       fShortDates={fShortDates}
       fOverlay={fOverlay}
       fPlain={fPlain}
+      fCalm={fCalm}
     />
   );
 }
@@ -124,11 +127,13 @@ function RecordsV2Inner({
   fShortDates,
   fOverlay,
   fPlain,
+  fCalm,
 }: RecordsV2Props & {
   fLoading: boolean;
   fShortDates: boolean;
   fOverlay: boolean;
   fPlain: boolean;
+  fCalm: boolean;
 }) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialReminders !== null;
@@ -620,23 +625,44 @@ function RecordsV2Inner({
 
   return (
     <div className="space-y-5 animate-fade-up">
-      {/* Vibrant Page Header Banner */}
-      <div className="vibrant-banner rounded-2xl p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3">
+      {/* Page Header Banner */}
+      <div
+        className={
+          fCalm
+            ? "v2-card p-5 flex flex-wrap items-center justify-between gap-3"
+            : "vibrant-banner rounded-2xl p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3"
+        }
+      >
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-amber-300" />
-            <span>All Policies, Cards &amp; Bills — Record Book</span>
+          <h1
+            className={`text-xl sm:text-2xl font-extrabold flex items-center gap-2 ${
+              fCalm ? "text-[#10233f]" : "text-white"
+            }`}
+          >
+            <BookOpen
+              className={`w-6 h-6 ${fCalm ? "text-[#1d5be0]" : "text-amber-300"}`}
+            />
+            <span>All Policies, Cards &amp; Bills</span>
           </h1>
-          <p className="text-xs sm:text-sm text-blue-100 mt-0.5">
-            Scan with mobile camera or upload PDF/JPG receipts to auto-fill, filter by category, and open any digital passbook.
+          <p
+            className={`text-sm mt-0.5 ${
+              fCalm ? "text-[#4a5d7a]" : "text-xs sm:text-sm text-blue-100"
+            }`}
+          >
+            Scan receipts to auto-fill, filter by category, and open any digital passbook.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={fetchRecords}
-            className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer transition"
+            className={
+              fCalm
+                ? "min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white hover:bg-[#f4f8fd] border border-[#d5deea] text-[#4a5d7a] cursor-pointer transition"
+                : "p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer transition"
+            }
             title="Refresh"
+            aria-label="Refresh records"
           >
             <RefreshCw
               className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`}
@@ -644,14 +670,22 @@ function RecordsV2Inner({
           </button>
           <button
             onClick={() => openAddModal("Insurance Policy")}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-xs font-extrabold shadow-md cursor-pointer transition"
+            className={
+              fCalm
+                ? "inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-[#f4f8fd] border border-[#d5deea] text-[#10233f] text-sm font-bold cursor-pointer transition"
+                : "inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-xs font-extrabold shadow-md cursor-pointer transition"
+            }
           >
-            <FileUp className="w-4 h-4" />
+            <FileUp className={`w-4 h-4 ${fCalm ? "text-[#1d5be0]" : ""}`} />
             <span>Scan / Upload Receipt</span>
           </button>
           <button
             onClick={() => openAddModal()}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs font-extrabold shadow-md cursor-pointer transition"
+            className={
+              fCalm
+                ? "inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[#1d5be0] hover:bg-[#1748b8] text-white text-sm font-bold cursor-pointer transition"
+                : "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-xs font-extrabold shadow-md cursor-pointer transition"
+            }
           >
             <Plus className="w-4 h-4" />
             <span>Add Record</span>
@@ -660,7 +694,7 @@ function RecordsV2Inner({
       </div>
 
       {/* Master Portfolio Card */}
-      <div className="premium-card rounded-2xl overflow-hidden">
+      <div className={fCalm ? "v2-card overflow-hidden" : "premium-card rounded-2xl overflow-hidden"}>
         <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -731,40 +765,96 @@ function RecordsV2Inner({
               ))}
             </div>
           ) : !showError ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-gradient-to-br from-blue-50 to-sky-100/70 border border-blue-200">
-                <span className="text-blue-800 font-bold block text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
+              <div
+                className={
+                  fCalm
+                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
+                    : "p-3 rounded-xl bg-gradient-to-br from-blue-50 to-sky-100/70 border border-blue-200"
+                }
+              >
+                <span
+                  className={`font-semibold block text-xs ${
+                    fCalm ? "text-[#4a5d7a]" : "text-blue-800 font-bold text-[11px]"
+                  }`}
+                >
                   {selectedCategory === "All"
                     ? "Total Records"
                     : `${selectedCategory} Count`}
                 </span>
-                <strong className="text-blue-950 text-base font-extrabold">
+                <strong
+                  className={`text-base font-extrabold tabular-nums ${
+                    fCalm ? "text-[#10233f]" : "text-blue-950"
+                  }`}
+                >
                   {filteredReminders.length}
                 </strong>
               </div>
-              <div className="p-3 rounded-xl bg-gradient-to-br from-violet-50 to-indigo-100/70 border border-violet-200">
-                <span className="text-violet-800 font-bold block text-[11px]">
+              <div
+                className={
+                  fCalm
+                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
+                    : "p-3 rounded-xl bg-gradient-to-br from-violet-50 to-indigo-100/70 border border-violet-200"
+                }
+              >
+                <span
+                  className={`font-semibold block text-xs ${
+                    fCalm ? "text-[#4a5d7a]" : "text-violet-800 font-bold text-[11px]"
+                  }`}
+                >
                   {fPlain ? "Total amount due" : "Total Premium / Bill"}
                 </span>
-                <strong className="text-violet-950 text-base font-extrabold">
+                <strong
+                  className={`text-base font-extrabold tabular-nums ${
+                    fCalm ? "text-[#10233f]" : "text-violet-950"
+                  }`}
+                >
                   ₹{filteredTotals.totalPremium.toLocaleString("en-IN")}
                 </strong>
               </div>
-              <div className="p-3 rounded-xl bg-gradient-to-br from-amber-50 to-orange-100/70 border border-amber-200">
-                <span className="text-amber-900 font-bold block text-[11px]">
+              <div
+                className={
+                  fCalm
+                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
+                    : "p-3 rounded-xl bg-gradient-to-br from-amber-50 to-orange-100/70 border border-amber-200"
+                }
+              >
+                <span
+                  className={`font-semibold block text-xs ${
+                    fCalm ? "text-[#4a5d7a]" : "text-amber-900 font-bold text-[11px]"
+                  }`}
+                >
                   Total Cover / Limit
                 </span>
-                <strong className="text-amber-950 text-base font-extrabold">
+                <strong
+                  className={`text-base font-extrabold tabular-nums ${
+                    fCalm ? "text-[#10233f]" : "text-amber-950"
+                  }`}
+                >
                   {filteredTotals.totalCover > 0
                     ? `₹${filteredTotals.totalCover.toLocaleString("en-IN")}`
                     : "—"}
                 </strong>
               </div>
-              <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200">
-                <span className="text-emerald-900 font-bold block text-[11px]">
+              <div
+                className={
+                  fCalm
+                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
+                    : "p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200"
+                }
+              >
+                <span
+                  className={`font-semibold block text-xs ${
+                    fCalm ? "text-[#4a5d7a]" : "text-emerald-900 font-bold text-[11px]"
+                  }`}
+                >
                   Alerts Active
                 </span>
-                <strong className="text-emerald-800 text-base font-extrabold">
+                <strong
+                  className={`text-base font-extrabold tabular-nums ${
+                    fCalm ? "text-[#1b6e47]" : "text-emerald-800"
+                  }`}
+                >
                   {filteredTotals.alertsOnCount} / {filteredReminders.length} ON
                 </strong>
               </div>
@@ -832,13 +922,17 @@ function RecordsV2Inner({
                           title="Click to open Full Record Book View"
                         >
                           <td className="p-3.5">
-                            <span
-                              className={`inline-block px-2.5 py-1 text-[11px] font-bold rounded-lg border whitespace-nowrap ${getCategoryBadge(
-                                rem.category
-                              )}`}
-                            >
-                              {displayCategoryName(rem.category)}
-                            </span>
+                            {fCalm ? (
+                              <CategoryPillV2 category={rem.category} />
+                            ) : (
+                              <span
+                                className={`inline-block px-2.5 py-1 text-[11px] font-bold rounded-lg border whitespace-nowrap ${getCategoryBadge(
+                                  rem.category
+                                )}`}
+                              >
+                                {displayCategoryName(rem.category)}
+                              </span>
+                            )}
                           </td>
 
                           <td className="p-3.5">
@@ -888,25 +982,43 @@ function RecordsV2Inner({
                           </td>
 
                           <td className="p-3.5 whitespace-nowrap">
-                            <div className="font-bold text-slate-800 whitespace-nowrap">
+                            <div className="font-bold text-[#10233f] whitespace-nowrap">
                               {fShortDates
                                 ? formatShortDate(rem.due_date)
                                 : rem.due_date}
                             </div>
                             {diff < 0 ? (
-                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">
+                              <span
+                                className={`inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold ${
+                                  fCalm
+                                    ? "v2-status-late"
+                                    : "bg-rose-50 text-rose-700 text-[10px]"
+                                }`}
+                              >
                                 Overdue {Math.abs(diff)}d
                               </span>
                             ) : diff === 0 ? (
-                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
-                                Due Today
+                              <span
+                                className={`inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold ${
+                                  fCalm
+                                    ? "v2-status-soon"
+                                    : "bg-amber-100 text-amber-900 text-[10px]"
+                                }`}
+                              >
+                                Due today
                               </span>
-                            ) : diff <= 7 ? (
-                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-bold">
+                            ) : diff <= 3 ? (
+                              <span
+                                className={`inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold ${
+                                  fCalm
+                                    ? "v2-status-soon"
+                                    : "bg-amber-50 text-amber-800 text-[10px]"
+                                }`}
+                              >
                                 In {diff} days
                               </span>
                             ) : (
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-xs text-[#4a5d7a]">
                                 In {diff}d
                               </span>
                             )}
@@ -1032,13 +1144,19 @@ function RecordsV2Inner({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <span
-                            className={`inline-block px-2 py-0.5 text-[11px] font-bold rounded border mb-1 ${getCategoryBadge(
-                              rem.category
-                            )}`}
-                          >
-                            {displayCategoryName(rem.category)}
-                          </span>
+                          <div className="mb-1">
+                            {fCalm ? (
+                              <CategoryPillV2 category={rem.category} />
+                            ) : (
+                              <span
+                                className={`inline-block px-2 py-0.5 text-[11px] font-bold rounded border ${getCategoryBadge(
+                                  rem.category
+                                )}`}
+                              >
+                                {displayCategoryName(rem.category)}
+                              </span>
+                            )}
+                          </div>
                           <div className="font-bold text-slate-900 text-sm break-words">
                             {rem.title}
                           </div>
@@ -1648,13 +1766,17 @@ function RecordsV2Inner({
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span
-                    className={`px-2.5 py-0.5 text-[11px] font-bold rounded-lg border ${getCategoryBadge(
-                      bookModalItem.category
-                    )}`}
-                  >
-                    {displayCategoryName(bookModalItem.category)}
-                  </span>
+                  {fCalm ? (
+                    <CategoryPillV2 category={bookModalItem.category} />
+                  ) : (
+                    <span
+                      className={`px-2.5 py-0.5 text-[11px] font-bold rounded-lg border ${getCategoryBadge(
+                        bookModalItem.category
+                      )}`}
+                    >
+                      {displayCategoryName(bookModalItem.category)}
+                    </span>
+                  )}
                   {bookModalItem.policy_type && (
                     <span className="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">
                       {bookModalItem.policy_type}

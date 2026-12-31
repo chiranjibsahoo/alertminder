@@ -16,7 +16,7 @@ export const V2_FEATURES = {
   // Phase 2: new look
   skyScene: true, // 1 and 8
   iconSidebar: true, // 2
-  frostedCards: false, // 3
+  frostedCards: true, // 3
   weekStrip: false, // 6
   tickUndo: false, // 7
   cardMotion: false, // 9

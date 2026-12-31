@@ -123,6 +123,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fMobileQueue={fMobileQueue}
       fPlain={fPlain}
       fSky={fSky}
+      fCalm={fCalm}
     />
   );
 }
@@ -138,6 +139,7 @@ function DashboardV2Inner({
   fMobileQueue,
   fPlain,
   fSky,
+  fCalm,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -146,6 +148,7 @@ function DashboardV2Inner({
   fMobileQueue: boolean;
   fPlain: boolean;
   fSky: boolean;
+  fCalm: boolean;
 }) {
   const {
     user,
@@ -712,19 +715,31 @@ function DashboardV2Inner({
       >
         {/* 1. Circular Alert Summary Ring */}
         <div
-          className={`${
-            fPlain ? "lg:col-span-6" : "lg:col-span-4"
-          } premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600 ${
-            fSummary ? "v2-summary-card" : ""
-          }`}
+          className={`${fPlain ? "lg:col-span-6" : "lg:col-span-4"} ${
+            fCalm
+              ? "v2-card p-5 flex flex-col justify-between"
+              : "premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600"
+          } ${fSummary ? "v2-summary-card" : ""}`}
         >
           <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
-            <span className="text-xs sm:text-sm font-extrabold text-blue-950 truncate">
+            <span
+              className={`text-sm font-extrabold truncate ${
+                fCalm ? "text-[#10233f]" : "text-xs sm:text-sm text-blue-950"
+              }`}
+            >
               {fPlain ? "Today at a glance" : "Circular Alert Summary"}
             </span>
             {!showSkeleton && !showError && (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs shrink-0">
-                On-Track
+              <span
+                className={
+                  fCalm
+                    ? overdueCount > 0
+                      ? "v2-status-late px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0"
+                      : "v2-status-paid px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0"
+                    : "px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs shrink-0"
+                }
+              >
+                {fCalm && overdueCount > 0 ? `${overdueCount} overdue` : "On track"}
               </span>
             )}
           </div>
@@ -732,7 +747,7 @@ function DashboardV2Inner({
           {showSkeleton ? (
             <V2SummaryCardSkeleton />
           ) : showError ? (
-            <div className="my-2 text-xs text-rose-700 font-semibold">
+            <div className="my-2 text-sm text-[#b3261e] font-semibold">
               Summary unavailable until your alerts finish loading.
             </div>
           ) : (
@@ -757,9 +772,9 @@ function DashboardV2Inner({
                       x2="100%"
                       y2="100%"
                     >
-                      <stop offset="0%" stopColor="#2563EB" />
-                      <stop offset="50%" stopColor="#7C3AED" />
-                      <stop offset="100%" stopColor="#10B981" />
+                      <stop offset="0%" stopColor={fCalm ? "#1d5be0" : "#2563EB"} />
+                      <stop offset="50%" stopColor={fCalm ? "#1d5be0" : "#7C3AED"} />
+                      <stop offset="100%" stopColor={fCalm ? "#1b6e47" : "#10B981"} />
                     </linearGradient>
                   </defs>
                   <circle
@@ -767,7 +782,7 @@ function DashboardV2Inner({
                     cy="21"
                     r="15.9155"
                     fill="transparent"
-                    stroke="#DBEAFE"
+                    stroke={fCalm ? "#e6edf6" : "#DBEAFE"}
                     strokeWidth="4.8"
                   />
                   <circle
@@ -784,30 +799,36 @@ function DashboardV2Inner({
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-lg font-extrabold text-indigo-950">
+                  <span className="text-lg font-extrabold text-[#10233f] tabular-nums">
                     {circularMetrics.score}%
                   </span>
-                  <span className="text-[9px] uppercase font-extrabold text-blue-600">
+                  <span className="text-[10px] uppercase font-bold text-[#4a5d7a]">
                     Health
                   </span>
                 </div>
               </div>
 
               <div
-                className={`space-y-1.5 text-xs ${
+                className={`space-y-1.5 text-sm ${
                   fSummary ? "v2-summary-figures" : "flex-1"
                 }`}
               >
                 <div
                   className={`${
                     fSummary ? "v2-summary-row" : "flex justify-between"
-                  } px-2 py-1 rounded-lg bg-blue-100/60`}
+                  } px-2.5 py-1.5 rounded-xl ${
+                    fCalm ? "bg-[#f4f8fd] border border-[#e6edf6]" : "bg-blue-100/60"
+                  }`}
                 >
-                  <span className="text-blue-900 font-semibold truncate">
+                  <span
+                    className={`font-semibold truncate ${
+                      fCalm ? "text-[#4a5d7a]" : "text-blue-900"
+                    }`}
+                  >
                     {fPlain ? "Due today:" : "Today Queue:"}
                   </span>
                   <strong
-                    className={`text-blue-700 ${
+                    className={`${fCalm ? "text-[#10233f]" : "text-blue-700"} ${
                       fSummary ? "v2-summary-val" : ""
                     }`}
                   >
@@ -817,13 +838,19 @@ function DashboardV2Inner({
                 <div
                   className={`${
                     fSummary ? "v2-summary-row" : "flex justify-between"
-                  } px-2 py-1 rounded-lg bg-violet-100/60`}
+                  } px-2.5 py-1.5 rounded-xl ${
+                    fCalm ? "bg-[#f4f8fd] border border-[#e6edf6]" : "bg-violet-100/60"
+                  }`}
                 >
-                  <span className="text-violet-900 font-semibold truncate">
+                  <span
+                    className={`font-semibold truncate ${
+                      fCalm ? "text-[#4a5d7a]" : "text-violet-900"
+                    }`}
+                  >
                     Next 7 Days:
                   </span>
                   <strong
-                    className={`text-violet-700 ${
+                    className={`${fCalm ? "text-[#10233f]" : "text-violet-700"} ${
                       fSummary ? "v2-summary-val" : ""
                     }`}
                   >
@@ -833,14 +860,34 @@ function DashboardV2Inner({
                 <div
                   className={`${
                     fSummary ? "v2-summary-row" : "flex justify-between"
-                  } px-2 py-1 rounded-lg bg-rose-50`}
+                  } px-2.5 py-1.5 rounded-xl ${
+                    fCalm
+                      ? overdueCount > 0
+                        ? "bg-[#fdecea] border border-[#f5c2be]"
+                        : "bg-[#f4f8fd] border border-[#e6edf6]"
+                      : "bg-rose-50"
+                  }`}
                 >
-                  <span className="text-rose-900 font-semibold truncate">
+                  <span
+                    className={`font-semibold truncate ${
+                      fCalm
+                        ? overdueCount > 0
+                          ? "text-[#b3261e]"
+                          : "text-[#4a5d7a]"
+                        : "text-rose-900"
+                    }`}
+                  >
                     Overdue:
                   </span>
                   <strong
                     className={`${
-                      overdueCount > 0 ? "text-rose-600" : "text-emerald-600"
+                      overdueCount > 0
+                        ? fCalm
+                          ? "text-[#b3261e]"
+                          : "text-rose-600"
+                        : fCalm
+                        ? "text-[#1b6e47]"
+                        : "text-emerald-600"
                     } ${fSummary ? "v2-summary-val" : ""}`}
                   >
                     {overdueCount}
@@ -849,13 +896,19 @@ function DashboardV2Inner({
                 <div
                   className={`${
                     fSummary ? "v2-summary-row" : "flex justify-between"
-                  } px-2 py-1 rounded-lg bg-emerald-100/60`}
+                  } px-2.5 py-1.5 rounded-xl ${
+                    fCalm ? "bg-[#f4f8fd] border border-[#e6edf6]" : "bg-emerald-100/60"
+                  }`}
                 >
-                  <span className="text-emerald-950 font-semibold truncate">
+                  <span
+                    className={`font-semibold truncate ${
+                      fCalm ? "text-[#4a5d7a]" : "text-emerald-950"
+                    }`}
+                  >
                     Tracked:
                   </span>
                   <strong
-                    className={`text-emerald-700 ${
+                    className={`${fCalm ? "text-[#10233f]" : "text-emerald-700"} ${
                       fSummary ? "v2-summary-val" : ""
                     }`}
                   >
@@ -871,18 +924,30 @@ function DashboardV2Inner({
 
         {/* 2. 6-Month Bar Chart View */}
         <div
-          className={`${
-            fPlain ? "lg:col-span-6" : "lg:col-span-4"
-          } premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-emerald-50/45 to-teal-50/55 border-t-4 border-t-emerald-500`}
+          className={`${fPlain ? "lg:col-span-6" : "lg:col-span-4"} ${
+            fCalm
+              ? "v2-card p-5 flex flex-col justify-between"
+              : "premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-emerald-50/45 to-teal-50/55 border-t-4 border-t-emerald-500"
+          }`}
         >
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs sm:text-sm font-extrabold text-emerald-950 flex items-center gap-1.5">
-              <BarChart3 className="w-4 h-4 text-emerald-600" />
+            <span
+              className={`text-sm font-extrabold flex items-center gap-1.5 ${
+                fCalm ? "text-[#10233f]" : "text-xs sm:text-sm text-emerald-950"
+              }`}
+            >
+              <BarChart3
+                className={`w-4 h-4 ${fCalm ? "text-[#1d5be0]" : "text-emerald-600"}`}
+              />
               <span>6-Month Schedule Chart</span>
             </span>
             <Link
               href="/records"
-              className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold hover:bg-emerald-200"
+              className={
+                fCalm
+                  ? "text-xs font-bold text-[#1d5be0] hover:underline"
+                  : "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold hover:bg-emerald-200"
+              }
             >
               Details &rarr;
             </Link>
@@ -891,7 +956,7 @@ function DashboardV2Inner({
           {showSkeleton ? (
             <V2ChartSkeleton />
           ) : showError ? (
-            <div className="my-2 text-xs text-rose-700 font-semibold">
+            <div className="my-2 text-sm text-[#b3261e] font-semibold">
               Chart unavailable right now.
             </div>
           ) : (
@@ -915,17 +980,19 @@ function DashboardV2Inner({
                     key={m.key}
                     className="flex flex-col items-center justify-end h-full gap-1"
                   >
-                    <div className="w-full max-w-[28px] bg-slate-200/70 rounded-t-lg h-20 flex items-end overflow-hidden">
+                    <div className="w-full max-w-[28px] bg-[#e6edf6] rounded-t-lg h-20 flex items-end overflow-hidden">
                       <div
-                        className={`w-full rounded-t-lg transition-all duration-500 ${
+                        className={`w-full rounded-t-lg transition-all duration-300 ${
                           rawVal > 0
-                            ? `bg-gradient-to-t ${barGradients[idx % barGradients.length]}`
-                            : "bg-slate-300/70"
+                            ? fCalm
+                              ? "bg-[#1d5be0]"
+                              : `bg-gradient-to-t ${barGradients[idx % barGradients.length]}`
+                            : "bg-[#d5deea]"
                         }`}
                         style={{ height: `${rawVal > 0 ? heightPct : 12}%` }}
                       />
                     </div>
-                    <span className="text-[10px] font-bold text-slate-700">
+                    <span className="text-xs font-semibold text-[#4a5d7a]">
                       {m.label}
                     </span>
                   </div>
@@ -985,24 +1052,46 @@ function DashboardV2Inner({
 
       {/* ONLY TODAY'S ON-QUEUE ALERTS & REMINDERS */}
       <div
-        className={`premium-card rounded-2xl overflow-hidden animate-fade-up animate-delay-2 border-indigo-200/80 ${
-          fMobileQueue ? "order-2 md:order-3" : ""
-        }`}
+        className={`${
+          fCalm
+            ? "v2-card overflow-hidden"
+            : "premium-card rounded-2xl overflow-hidden animate-fade-up animate-delay-2 border-indigo-200/80"
+        } ${fMobileQueue ? "order-2 md:order-3" : ""}`}
       >
-        <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-[#1D4ED8] text-white flex flex-wrap items-center justify-between gap-2">
+        <div
+          className={
+            fCalm
+              ? "px-4 sm:px-5 py-3.5 bg-white border-b border-[#d5deea] flex flex-wrap items-center justify-between gap-2"
+              : "px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-[#1D4ED8] text-white flex flex-wrap items-center justify-between gap-2"
+          }
+        >
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse-soft" />
-            <h2 className="text-xs sm:text-sm font-extrabold">
+            <span
+              className={`w-2.5 h-2.5 rounded-full ${
+                fCalm ? "bg-[#1d5be0]" : "bg-amber-400 animate-pulse-soft"
+              }`}
+            />
+            <h2
+              className={`text-sm sm:text-base font-extrabold ${
+                fCalm ? "text-[#10233f]" : "text-white"
+              }`}
+            >
               {fPlain ? "Due today" : "On Queue for Today"}
               {showSkeleton || showError ? "" : ` (${todayIncoming.length})`}
             </h2>
           </div>
           <Link
             href="/records"
-            className="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold hover:bg-amber-300 flex items-center gap-1 shadow-xs"
+            className={
+              fCalm
+                ? "text-sm font-bold text-[#1d5be0] hover:underline inline-flex items-center gap-1"
+                : "px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold hover:bg-amber-300 flex items-center gap-1 shadow-xs"
+            }
           >
-            <span>Manage All Policies, Cards &amp; Uploads</span>
-            <ArrowRight className="w-3 h-3" />
+            <span>
+              {fCalm ? "Manage records" : "Manage All Policies, Cards & Uploads"}
+            </span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
@@ -1101,22 +1190,36 @@ function DashboardV2Inner({
                           subtitle: item.subtitle,
                         })
                       }
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-[10px] font-extrabold cursor-pointer"
+                      className={
+                        fCalm
+                          ? "inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg bg-[#f4f8fd] hover:bg-slate-200/70 text-[#4a5d7a] border border-[#d5deea] text-xs font-semibold cursor-pointer"
+                          : "inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 text-[10px] font-extrabold cursor-pointer"
+                      }
                       title="View Alert History Log"
                     >
-                      <History className="w-3 h-3" />
+                      <History className="w-3.5 h-3.5" />
                       <span>Log</span>
                     </button>
                     <span
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap ${
                         isTicking
-                          ? "bg-emerald-600 text-white"
+                          ? fCalm
+                            ? "v2-status-paid"
+                            : "bg-emerald-600 text-white"
                           : item.timeLabel.includes("Overdue")
-                          ? "bg-rose-50 text-rose-700 border border-rose-200"
+                          ? fCalm
+                            ? "v2-status-late"
+                            : "bg-rose-50 text-rose-700 border border-rose-200"
+                          : item.timeLabel === "Due Today"
+                          ? fCalm
+                            ? "v2-status-soon"
+                            : "bg-amber-50 text-amber-800 border border-amber-200"
+                          : fCalm
+                          ? "v2-status-neutral"
                           : "bg-amber-50 text-amber-800 border border-amber-200"
                       }`}
                     >
-                      {isTicking ? "✓ Done" : item.timeLabel}
+                      {isTicking ? "Done" : item.timeLabel}
                     </span>
                   </div>
                 </div>
@@ -1164,24 +1267,32 @@ function DashboardV2Inner({
 
       {/* POCKET 1-LINE QUICK ALERT SETTER FOR TODAY */}
       <div
-        className={`premium-card rounded-2xl p-4 sm:p-5 animate-fade-up animate-delay-3 ${
-          fMobileQueue ? "order-4" : ""
-        }`}
+        className={`${
+          fCalm
+            ? "v2-card p-4 sm:p-5"
+            : "premium-card rounded-2xl p-4 sm:p-5 animate-fade-up animate-delay-3"
+        } ${fMobileQueue ? "order-4" : ""}`}
       >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+            <span
+              className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+                fCalm
+                  ? "bg-[#f4f8fd] text-[#1d5be0] border border-[#d5deea]"
+                  : "bg-amber-100 text-amber-700"
+              }`}
+            >
               <Zap className="w-4 h-4" />
             </span>
-            <span className="text-xs sm:text-sm font-bold text-slate-900">
-              Quick Add Exact-Time Alert to Today&apos;s Queue
+            <span className="text-sm font-bold text-[#10233f]">
+              Quick Add Exact-Time Alert
             </span>
           </div>
           <Link
             href="/alerts"
-            className="text-xs font-bold text-[#2563EB] hover:underline"
+            className="text-sm font-bold text-[#1d5be0] hover:underline"
           >
-            All Quick Alerts &rarr;
+            All alerts &rarr;
           </Link>
         </div>
 

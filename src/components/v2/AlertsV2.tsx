@@ -6,6 +6,7 @@ import AlertsClassic from "@/app/alerts/AlertsClassic";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
+import { AlertTypePillV2 } from "@/components/v2/CategoryPillV2";
 import { useV2 } from "@/components/v2/UiProvider";
 import { V2ErrorState, V2QueueSkeleton } from "@/components/v2/V2LoadStates";
 import {
@@ -38,8 +39,9 @@ export function AlertsV2(props: AlertsV2Props) {
   const fOverlay = useV2("fullOverlay");
   const fAlertTime = useV2("alertTimeFix");
   const fPlain = useV2("plainLabels");
+  const fCalm = useV2("frostedCards");
 
-  if (!fLoading && !fOverlay && !fAlertTime && !fPlain) {
+  if (!fLoading && !fOverlay && !fAlertTime && !fPlain && !fCalm) {
     return <AlertsClassic />;
   }
 
@@ -50,6 +52,7 @@ export function AlertsV2(props: AlertsV2Props) {
       fOverlay={fOverlay}
       fAlertTime={fAlertTime}
       fPlain={fPlain}
+      fCalm={fCalm}
     />
   );
 }
@@ -60,11 +63,13 @@ function AlertsV2Inner({
   fOverlay,
   fAlertTime,
   fPlain,
+  fCalm,
 }: AlertsV2Props & {
   fLoading: boolean;
   fOverlay: boolean;
   fAlertTime: boolean;
   fPlain: boolean;
+  fCalm: boolean;
 }) {
   const { notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialAlerts !== null;
@@ -228,34 +233,61 @@ function AlertsV2Inner({
 
   return (
     <div className="space-y-6 animate-fade-up">
-      <div className="rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-lg shadow-orange-500/25 flex items-center justify-between gap-3">
+      <div
+        className={
+          fCalm
+            ? "v2-card p-5 flex items-center justify-between gap-3"
+            : "rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white shadow-lg shadow-orange-500/25 flex items-center justify-between gap-3"
+        }
+      >
         <div>
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-extrabold uppercase tracking-wider mb-1">
-            Exact-Minute Reminders
-          </span>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-white">
+          {!fCalm && (
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-extrabold uppercase tracking-wider mb-1">
+              Exact-Minute Reminders
+            </span>
+          )}
+          <h1
+            className={`text-xl sm:text-2xl font-extrabold ${
+              fCalm ? "text-[#10233f]" : "text-white"
+            }`}
+          >
             {fPlain ? "Alerts" : "Quick Custom Alerts (Exact Date & Time)"}
           </h1>
-          <p className="text-xs sm:text-sm text-amber-50 mt-0.5">
-            Synced across Web &amp; Mobile APK — dispatches instant Email + Push notifications.
+          <p
+            className={`text-sm mt-0.5 ${
+              fCalm ? "text-[#4a5d7a]" : "text-xs sm:text-sm text-amber-50"
+            }`}
+          >
+            Synced across Web &amp; Mobile APK — dispatches Email and Push notifications.
           </p>
         </div>
         <button
           onClick={loadAlerts}
-          className="p-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white cursor-pointer"
+          className={
+            fCalm
+              ? "min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-white hover:bg-[#f4f8fd] border border-[#d5deea] text-[#4a5d7a] cursor-pointer"
+              : "p-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white cursor-pointer"
+          }
           title="Refresh"
+          aria-label="Refresh alerts"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
 
       {/* Create Card */}
-      <div className="premium-card rounded-2xl p-5 sm:p-6">
+      <div className={fCalm ? "v2-card p-5 sm:p-6" : "premium-card rounded-2xl p-5 sm:p-6"}>
         <div className="flex items-center gap-2.5 mb-4">
-          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center">
+          <span
+            className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+              fCalm
+                ? "bg-[#f4f8fd] text-[#1d5be0] border border-[#d5deea]"
+                : "bg-gradient-to-br from-amber-400 to-orange-500 text-white"
+            }`}
+          >
             <Zap className="w-4 h-4" />
           </span>
-          <h2 className="text-sm sm:text-base font-bold text-slate-900">
+          <h2 className="text-sm sm:text-base font-bold text-[#10233f]">
             Schedule Exact-Minute Alert
           </h2>
         </div>
@@ -358,9 +390,21 @@ function AlertsV2Inner({
       ) : (
         <>
           {/* Today's Alerts */}
-          <div className="premium-card rounded-2xl overflow-hidden border-amber-200">
-            <div className="px-5 py-3.5 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div
+            className={
+              fCalm
+                ? "v2-card overflow-hidden"
+                : "premium-card rounded-2xl overflow-hidden border-amber-200"
+            }
+          >
+            <div
+              className={
+                fCalm
+                  ? "px-5 py-3.5 bg-white border-b border-[#d5deea] flex items-center justify-between"
+                  : "px-5 py-3.5 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between"
+              }
+            >
+              <h3 className="text-sm font-bold text-[#10233f]">
                 {fPlain ? "Due today" : "Today's Alerts"}
                 {showSkeleton ? "" : ` (${todayList.length})`}
               </h3>
@@ -388,24 +432,40 @@ function AlertsV2Inner({
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`px-2 py-0.5 text-xs font-semibold rounded-md border ${typeStyle(
-                            item.alert_type
-                          )}`}
-                        >
-                          {item.alert_type}
-                        </span>
-                        <span className="font-bold text-sm text-slate-900">
+                        {fCalm ? (
+                          <AlertTypePillV2 type={item.alert_type} />
+                        ) : (
+                          <span
+                            className={`px-2 py-0.5 text-xs font-semibold rounded-md border ${typeStyle(
+                              item.alert_type
+                            )}`}
+                          >
+                            {item.alert_type}
+                          </span>
+                        )}
+                        <span className="font-bold text-sm text-[#10233f]">
                           {item.title}
                         </span>
                       </div>
-                      <div className="mt-1.5 flex items-center gap-3 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1 font-semibold text-amber-700 whitespace-nowrap">
+                      <div className="mt-1.5 flex items-center gap-3 text-xs text-[#4a5d7a]">
+                        <span
+                          className={`inline-flex items-center gap-1 font-semibold whitespace-nowrap ${
+                            fCalm ? "text-[#10233f]" : "text-amber-700"
+                          }`}
+                        >
                           <Clock className="w-3.5 h-3.5" />
                           {formatAlertTime(item.alert_at, true)}
                         </span>
                         <span>&bull;</span>
-                        <span>
+                        <span
+                          className={
+                            fCalm
+                              ? item.is_sent
+                                ? "v2-status-paid px-2 py-0.5 rounded-full text-xs font-bold"
+                                : "v2-status-neutral px-2 py-0.5 rounded-full text-xs font-semibold"
+                              : ""
+                          }
+                        >
                           {fPlain
                             ? item.is_sent
                               ? "Sent"
@@ -462,9 +522,9 @@ function AlertsV2Inner({
           </div>
 
           {/* Upcoming Alerts */}
-          <div className="premium-card rounded-2xl overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className={fCalm ? "v2-card overflow-hidden" : "premium-card rounded-2xl overflow-hidden"}>
+            <div className="px-5 py-3.5 border-b border-[#d5deea]">
+              <h3 className="text-sm font-bold text-[#10233f]">
                 Upcoming Alerts{showSkeleton ? "" : ` (${upcomingList.length})`}
               </h3>
             </div>
@@ -474,7 +534,7 @@ function AlertsV2Inner({
                   <V2QueueSkeleton rows={2} />
                 </div>
               ) : upcomingList.length === 0 ? (
-                <div className="p-7 text-center text-xs text-slate-500">
+                <div className="p-7 text-center text-sm text-[#4a5d7a]">
                   No future alerts scheduled beyond today.
                 </div>
               ) : (
@@ -485,14 +545,18 @@ function AlertsV2Inner({
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span
-                          className={`px-2 py-0.5 text-xs font-semibold rounded-md border ${typeStyle(
-                            item.alert_type
-                          )}`}
-                        >
-                          {item.alert_type}
-                        </span>
-                        <span className="font-bold text-sm text-slate-900">
+                        {fCalm ? (
+                          <AlertTypePillV2 type={item.alert_type} />
+                        ) : (
+                          <span
+                            className={`px-2 py-0.5 text-xs font-semibold rounded-md border ${typeStyle(
+                              item.alert_type
+                            )}`}
+                          >
+                            {item.alert_type}
+                          </span>
+                        )}
+                        <span className="font-bold text-sm text-[#10233f]">
                           {item.title}
                         </span>
                       </div>

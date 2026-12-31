@@ -12,7 +12,7 @@ export const V2_FEATURES = {
   fullOverlay: true, // F4
   alertTimeFix: true, // F5
   mobileQueueFirst: true, // F6
-  plainLabels: false, // F7
+  plainLabels: true, // F7
   // Phase 2: new look
   skyScene: false, // 1 and 8
   iconSidebar: false, // 2

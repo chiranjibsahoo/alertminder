@@ -113,6 +113,7 @@ export function RecordsV2(props: RecordsV2Props) {
       fLoading={fLoading}
       fShortDates={fShortDates}
       fOverlay={fOverlay}
+      fPlain={fPlain}
     />
   );
 }
@@ -122,10 +123,12 @@ function RecordsV2Inner({
   fLoading,
   fShortDates,
   fOverlay,
+  fPlain,
 }: RecordsV2Props & {
   fLoading: boolean;
   fShortDates: boolean;
   fOverlay: boolean;
+  fPlain: boolean;
 }) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialReminders !== null;
@@ -741,7 +744,7 @@ function RecordsV2Inner({
               </div>
               <div className="p-3 rounded-xl bg-gradient-to-br from-violet-50 to-indigo-100/70 border border-violet-200">
                 <span className="text-violet-800 font-bold block text-[11px]">
-                  Total Premium / Bill
+                  {fPlain ? "Total amount due" : "Total Premium / Bill"}
                 </span>
                 <strong className="text-violet-950 text-base font-extrabold">
                   ₹{filteredTotals.totalPremium.toLocaleString("en-IN")}
@@ -788,7 +791,9 @@ function RecordsV2Inner({
                     <th className="p-3.5">Category</th>
                     <th className="p-3.5">Policy / Card Name &amp; Type</th>
                     <th className="p-3.5">Policy / Card No.</th>
-                    <th className="p-3.5">Premium / Bill</th>
+                    <th className="p-3.5">
+                      {fPlain ? "Amount due" : "Premium / Bill"}
+                    </th>
                     <th className="p-3.5">Next Due</th>
                     <th className="p-3.5">Alert Status</th>
                     <th className="p-3.5 text-right">Actions</th>
@@ -967,9 +972,9 @@ function RecordsV2Inner({
                               </button>
                               <button
                                 onClick={() => handleMarkPaid(rem.id)}
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold cursor-pointer whitespace-nowrap"
                               >
-                                ✓ Paid
+                                {fPlain ? "Mark paid" : "✓ Paid"}
                               </button>
                               <button
                                 onClick={() => openEditModal(rem)}
@@ -1431,7 +1436,7 @@ function RecordsV2Inner({
                   </div>
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Premium / Bill Payable (₹)
+                      {fPlain ? "Amount due (₹)" : "Premium / Bill Payable (₹)"}
                       {renderFieldStatusBadge("amount")}
                     </label>
                     <input
@@ -1681,7 +1686,7 @@ function RecordsV2Inner({
               </div>
               <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
                 <div className="text-[10px] font-bold uppercase text-blue-600">
-                  Premium / Payable
+                  {fPlain ? "Amount due" : "Premium / Payable"}
                 </div>
                 <div className="font-extrabold text-[#2563EB] text-sm mt-0.5">
                   {bookModalItem.amount
@@ -1830,7 +1835,7 @@ function RecordsV2Inner({
                 }}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
               >
-                ✓ Mark Paid / Advance Due
+                {fPlain ? "Mark paid" : "✓ Mark Paid / Advance Due"}
               </button>
               <button
                 onClick={() => setBookModalItem(null)}

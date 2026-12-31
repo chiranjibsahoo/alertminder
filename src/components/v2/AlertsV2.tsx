@@ -49,6 +49,7 @@ export function AlertsV2(props: AlertsV2Props) {
       fLoading={fLoading}
       fOverlay={fOverlay}
       fAlertTime={fAlertTime}
+      fPlain={fPlain}
     />
   );
 }
@@ -58,10 +59,12 @@ function AlertsV2Inner({
   fLoading,
   fOverlay,
   fAlertTime,
+  fPlain,
 }: AlertsV2Props & {
   fLoading: boolean;
   fOverlay: boolean;
   fAlertTime: boolean;
+  fPlain: boolean;
 }) {
   const { notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialAlerts !== null;
@@ -231,7 +234,7 @@ function AlertsV2Inner({
             Exact-Minute Reminders
           </span>
           <h1 className="text-xl sm:text-2xl font-extrabold text-white">
-            Quick Custom Alerts (Exact Date &amp; Time)
+            {fPlain ? "Alerts" : "Quick Custom Alerts (Exact Date & Time)"}
           </h1>
           <p className="text-xs sm:text-sm text-amber-50 mt-0.5">
             Synced across Web &amp; Mobile APK — dispatches instant Email + Push notifications.
@@ -358,11 +361,14 @@ function AlertsV2Inner({
           <div className="premium-card rounded-2xl overflow-hidden border-amber-200">
             <div className="px-5 py-3.5 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
-                Today&apos;s Alerts{showSkeleton ? "" : ` (${todayList.length})`}
+                {fPlain ? "Due today" : "Today's Alerts"}
+                {showSkeleton ? "" : ` (${todayList.length})`}
               </h3>
-              <span className="text-xs font-semibold text-amber-800">
-                Real-Time Cron Delivery
-              </span>
+              {!fPlain && (
+                <span className="text-xs font-semibold text-amber-800">
+                  Real-Time Cron Delivery
+                </span>
+              )}
             </div>
 
             <div className="divide-y divide-slate-100">
@@ -400,7 +406,13 @@ function AlertsV2Inner({
                         </span>
                         <span>&bull;</span>
                         <span>
-                          {item.is_sent ? "✅ Alert Dispatched" : "⏳ Armed"}
+                          {fPlain
+                            ? item.is_sent
+                              ? "Sent"
+                              : "Scheduled"
+                            : item.is_sent
+                            ? "✅ Alert Dispatched"
+                            : "⏳ Armed"}
                         </span>
                         <span className="inline-flex items-center gap-1.5">
                           {item.notify_email && (
@@ -434,7 +446,7 @@ function AlertsV2Inner({
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        <span>Mark Done</span>
+                        <span>{fPlain ? "Mark done" : "Mark Done"}</span>
                       </button>
                       <button
                         onClick={() => removeAlert(item.id)}
@@ -508,7 +520,7 @@ function AlertsV2Inner({
                         onClick={() => markDone(item.id)}
                         className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-emerald-50 text-xs font-bold cursor-pointer"
                       >
-                        ✓ Mark Done
+                        {fPlain ? "Mark done" : "✓ Mark Done"}
                       </button>
                       <button
                         onClick={() => removeAlert(item.id)}

@@ -109,6 +109,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fOverlay={fOverlay}
       fAlertTime={fAlertTime}
       fMobileQueue={fMobileQueue}
+      fPlain={fPlain}
     />
   );
 }
@@ -122,12 +123,14 @@ function DashboardV2Inner({
   fOverlay,
   fAlertTime,
   fMobileQueue,
+  fPlain,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
   fOverlay: boolean;
   fAlertTime: boolean;
   fMobileQueue: boolean;
+  fPlain: boolean;
 }) {
   const {
     user,
@@ -542,9 +545,13 @@ function DashboardV2Inner({
               ) : (
                 <p className="text-xs text-blue-100 mt-0.5 font-medium">
                   {todayIncoming.length > 0
-                    ? `${todayIncoming.length} alert${
-                        todayIncoming.length > 1 ? "s" : ""
-                      } on queue for today — tap tick once done.`
+                    ? fPlain
+                      ? `${todayIncoming.length} item${
+                          todayIncoming.length > 1 ? "s" : ""
+                        } due today — tick each one off as you finish.`
+                      : `${todayIncoming.length} alert${
+                          todayIncoming.length > 1 ? "s" : ""
+                        } on queue for today — tap tick once done.`
                     : "All clear for today — zero pending alerts remaining!"}
                 </p>
               )}
@@ -583,13 +590,15 @@ function DashboardV2Inner({
       >
         {/* 1. Circular Alert Summary Ring */}
         <div
-          className={`lg:col-span-4 premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600 ${
+          className={`${
+            fPlain ? "lg:col-span-6" : "lg:col-span-4"
+          } premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600 ${
             fSummary ? "v2-summary-card" : ""
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-2 min-w-0">
             <span className="text-xs sm:text-sm font-extrabold text-blue-950 truncate">
-              Circular Alert Summary
+              {fPlain ? "Today at a glance" : "Circular Alert Summary"}
             </span>
             {!showSkeleton && !showError && (
               <span className="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs shrink-0">
@@ -673,7 +682,7 @@ function DashboardV2Inner({
                   } px-2 py-1 rounded-lg bg-blue-100/60`}
                 >
                   <span className="text-blue-900 font-semibold truncate">
-                    Today Queue:
+                    {fPlain ? "Due today:" : "Today Queue:"}
                   </span>
                   <strong
                     className={`text-blue-700 ${
@@ -739,7 +748,11 @@ function DashboardV2Inner({
         </div>
 
         {/* 2. 6-Month Bar Chart View */}
-        <div className="lg:col-span-4 premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-emerald-50/45 to-teal-50/55 border-t-4 border-t-emerald-500">
+        <div
+          className={`${
+            fPlain ? "lg:col-span-6" : "lg:col-span-4"
+          } premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-emerald-50/45 to-teal-50/55 border-t-4 border-t-emerald-500`}
+        >
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs sm:text-sm font-extrabold text-emerald-950 flex items-center gap-1.5">
               <BarChart3 className="w-4 h-4 text-emerald-600" />
@@ -800,50 +813,52 @@ function DashboardV2Inner({
           )}
         </div>
 
-        {/* 3. Smart Sync & Auto-Fill Flow Diagram */}
-        <div className="lg:col-span-4 premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-violet-50/45 to-amber-50/45 border-t-4 border-t-violet-600">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs sm:text-sm font-extrabold text-violet-950 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-violet-600" />
-              <span>Smart Sync &amp; Auto-Fill Flow</span>
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[10px] font-extrabold capitalize">
-              {platform}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 items-center my-auto py-2 text-center">
-            <div className="p-2.5 rounded-xl bg-gradient-to-b from-blue-100/80 to-blue-50 border border-blue-200 shadow-xs">
-              <Upload className="w-4 h-4 text-blue-700 mx-auto mb-1" />
-              <div className="text-[10px] font-extrabold text-blue-950">
-                1. Scan Doc
-              </div>
-              <div className="text-[9px] text-blue-700 font-semibold">Auto-Fill</div>
+        {/* 3. Smart Sync & Auto-Fill Flow Diagram (removed to Help under F7 plainLabels) */}
+        {!fPlain && (
+          <div className="lg:col-span-4 premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-violet-50/45 to-amber-50/45 border-t-4 border-t-violet-600">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs sm:text-sm font-extrabold text-violet-950 flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-violet-600" />
+                <span>Smart Sync &amp; Auto-Fill Flow</span>
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-[10px] font-extrabold capitalize">
+                {platform}
+              </span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-gradient-to-b from-amber-100/90 to-amber-50 border border-amber-300 shadow-xs">
-              <Clock className="w-4 h-4 text-amber-700 mx-auto mb-1" />
-              <div className="text-[10px] font-extrabold text-amber-950">
-                2. Auto Ping
+            <div className="grid grid-cols-3 gap-2 items-center my-auto py-2 text-center">
+              <div className="p-2.5 rounded-xl bg-gradient-to-b from-blue-100/80 to-blue-50 border border-blue-200 shadow-xs">
+                <Upload className="w-4 h-4 text-blue-700 mx-auto mb-1" />
+                <div className="text-[10px] font-extrabold text-blue-950">
+                  1. Scan Doc
+                </div>
+                <div className="text-[9px] text-blue-700 font-semibold">Auto-Fill</div>
               </div>
-              <div className="text-[9px] text-amber-800 font-semibold">Web + APK</div>
+
+              <div className="p-2.5 rounded-xl bg-gradient-to-b from-amber-100/90 to-amber-50 border border-amber-300 shadow-xs">
+                <Clock className="w-4 h-4 text-amber-700 mx-auto mb-1" />
+                <div className="text-[10px] font-extrabold text-amber-950">
+                  2. Auto Ping
+                </div>
+                <div className="text-[9px] text-amber-800 font-semibold">Web + APK</div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-gradient-to-b from-emerald-100/90 to-emerald-50 border border-emerald-300 shadow-xs">
+                <Smartphone className="w-4 h-4 text-emerald-700 mx-auto mb-1" />
+                <div className="text-[10px] font-extrabold text-emerald-950">
+                  3. Auto-Tick
+                </div>
+                <div className="text-[9px] text-emerald-800 font-semibold">Clears Queue</div>
+              </div>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-gradient-to-b from-emerald-100/90 to-emerald-50 border border-emerald-300 shadow-xs">
-              <Smartphone className="w-4 h-4 text-emerald-700 mx-auto mb-1" />
-              <div className="text-[10px] font-extrabold text-emerald-950">
-                3. Auto-Tick
-              </div>
-              <div className="text-[9px] text-emerald-800 font-semibold">Clears Queue</div>
+            <div className="flex items-center justify-center gap-1 text-[10px] text-violet-700 font-bold pt-1">
+              <span>Synced in real time</span>
+              <ArrowRight className="w-3 h-3 text-amber-500" />
+              <span>Zero manual cleanup</span>
             </div>
           </div>
-
-          <div className="flex items-center justify-center gap-1 text-[10px] text-violet-700 font-bold pt-1">
-            <span>Synced in real time</span>
-            <ArrowRight className="w-3 h-3 text-amber-500" />
-            <span>Zero manual cleanup</span>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* ONLY TODAY'S ON-QUEUE ALERTS & REMINDERS */}
@@ -856,7 +871,7 @@ function DashboardV2Inner({
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse-soft" />
             <h2 className="text-xs sm:text-sm font-extrabold">
-              On Queue for Today
+              {fPlain ? "Due today" : "On Queue for Today"}
               {showSkeleton || showError ? "" : ` (${todayIncoming.length})`}
             </h2>
           </div>
@@ -913,7 +928,20 @@ function DashboardV2Inner({
                           ? "bg-emerald-500 border-emerald-500 text-white scale-110"
                           : "border-slate-300 hover:border-emerald-500 text-transparent hover:text-emerald-500"
                       }`}
-                      title="Mark Completed"
+                      title={
+                        fPlain
+                          ? item.kind === "bill"
+                            ? "Mark paid"
+                            : "Mark done"
+                          : "Mark Completed"
+                      }
+                      aria-label={
+                        fPlain
+                          ? `${
+                              item.kind === "bill" ? "Mark paid" : "Mark done"
+                            }: ${item.title}`
+                          : `Mark Completed: ${item.title}`
+                      }
                     >
                       <Check className="w-4 h-4 stroke-[3]" />
                     </button>

@@ -68,7 +68,7 @@
   --hill-mid: #1c3357;
   --hill-near: #142642;
 }
-[data-ui="v2"] .v2-sky svg {
+[data-ui="v2"] .v2-sky > svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -98,7 +98,7 @@
   }
 }
 @media (max-width: 560px) {
-  [data-ui="v2"] .v2-sky svg {
+  [data-ui="v2"] .v2-sky > svg {
     height: 430px;
   }
 }

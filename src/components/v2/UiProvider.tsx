@@ -19,6 +19,10 @@ export function UiProvider({
   return <UiContext.Provider value={mode}>{children}</UiContext.Provider>;
 }
 
+export function useUiMode(): UiMode {
+  return useContext(UiContext);
+}
+
 export function useV2(feature: V2Feature): boolean {
   return isOn(useContext(UiContext), feature);
 }

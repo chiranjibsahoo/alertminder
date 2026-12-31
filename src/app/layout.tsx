@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 // UI-V2 START
 import "@/styles/v2/v2.css";
 import { UiModeShell } from "@/components/v2/UiModeShell";
+import { AppShellSwitch } from "@/components/v2/AppShellSwitch";
 // UI-V2 END
 
 const geistSans = Geist({
@@ -52,7 +53,11 @@ export default function RootLayout({
           <UiModeShell>
           {/* UI-V2 END */}
             <AuthProvider>
-              <AppShell>{children}</AppShell>
+              {/* UI-V2 START */}
+              <AppShellSwitch classic={<AppShell>{children}</AppShell>}>
+                {children}
+              </AppShellSwitch>
+              {/* UI-V2 END */}
             </AuthProvider>
           {/* UI-V2 START */}
           </UiModeShell>

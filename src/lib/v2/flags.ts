@@ -11,7 +11,7 @@ export const V2_FEATURES = {
   shortDates: true, // F3
   fullOverlay: true, // F4
   alertTimeFix: true, // F5
-  mobileQueueFirst: false, // F6
+  mobileQueueFirst: true, // F6
   plainLabels: false, // F7
   // Phase 2: new look
   skyScene: false, // 1 and 8

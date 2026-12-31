@@ -108,6 +108,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fSummary={fSummary}
       fOverlay={fOverlay}
       fAlertTime={fAlertTime}
+      fMobileQueue={fMobileQueue}
     />
   );
 }
@@ -120,11 +121,13 @@ function DashboardV2Inner({
   fSummary,
   fOverlay,
   fAlertTime,
+  fMobileQueue,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
   fOverlay: boolean;
   fAlertTime: boolean;
+  fMobileQueue: boolean;
 }) {
   const {
     user,
@@ -496,9 +499,13 @@ function DashboardV2Inner({
   const greetingNamePending = fLoading && !effectiveUser && (authLoading || loadingData);
 
   return (
-    <div className="space-y-5">
+    <div className={fMobileQueue ? "flex flex-col gap-4 sm:gap-5" : "space-y-5"}>
       {/* Vibrant Hero Welcome Banner */}
-      <div className="vibrant-banner rounded-2xl p-4 sm:p-5 text-white animate-fade-up">
+      <div
+        className={`vibrant-banner rounded-2xl text-white animate-fade-up ${
+          fMobileQueue ? "order-1 p-3.5 sm:p-5" : "p-4 sm:p-5"
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex bg-white p-1.5 rounded-2xl shadow-md">
@@ -569,7 +576,11 @@ function DashboardV2Inner({
       </div>
 
       {/* TOP VISUAL GRAPH & SUMMARY TRIO */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up animate-delay-1">
+      <div
+        className={`grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up animate-delay-1 ${
+          fMobileQueue ? "order-3 md:order-2" : ""
+        }`}
+      >
         {/* 1. Circular Alert Summary Ring */}
         <div
           className={`lg:col-span-4 premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600 ${
@@ -836,7 +847,11 @@ function DashboardV2Inner({
       </div>
 
       {/* ONLY TODAY'S ON-QUEUE ALERTS & REMINDERS */}
-      <div className="premium-card rounded-2xl overflow-hidden animate-fade-up animate-delay-2 border-indigo-200/80">
+      <div
+        className={`premium-card rounded-2xl overflow-hidden animate-fade-up animate-delay-2 border-indigo-200/80 ${
+          fMobileQueue ? "order-2 md:order-3" : ""
+        }`}
+      >
         <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-[#1D4ED8] text-white flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse-soft" />
@@ -998,7 +1013,11 @@ function DashboardV2Inner({
       </div>
 
       {/* POCKET 1-LINE QUICK ALERT SETTER FOR TODAY */}
-      <div className="premium-card rounded-2xl p-4 sm:p-5 animate-fade-up animate-delay-3">
+      <div
+        className={`premium-card rounded-2xl p-4 sm:p-5 animate-fade-up animate-delay-3 ${
+          fMobileQueue ? "order-4" : ""
+        }`}
+      >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <span className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">

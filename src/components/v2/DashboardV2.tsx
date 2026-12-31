@@ -24,6 +24,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
+import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
   V2ChartSkeleton,
@@ -33,6 +34,7 @@ import {
   V2SummaryCardSkeleton,
 } from "@/components/v2/V2LoadStates";
 import {
+  formatMoneyINR,
   formatStoredTime,
   getDefaultLocalDateTimeInput,
   isSameLocalDay,
@@ -89,6 +91,11 @@ export function DashboardV2(props: DashboardV2Props) {
   const fAlertTime = useV2("alertTimeFix");
   const fMobileQueue = useV2("mobileQueueFirst");
   const fPlain = useV2("plainLabels");
+  const fSky = useV2("skyScene");
+  const fCalm = useV2("frostedCards");
+  const fWeekStrip = useV2("weekStrip");
+  const fTickUndo = useV2("tickUndo");
+  const fMotion = useV2("cardMotion");
 
   if (
     !fLoading &&
@@ -96,7 +103,12 @@ export function DashboardV2(props: DashboardV2Props) {
     !fOverlay &&
     !fAlertTime &&
     !fMobileQueue &&
-    !fPlain
+    !fPlain &&
+    !fSky &&
+    !fCalm &&
+    !fWeekStrip &&
+    !fTickUndo &&
+    !fMotion
   ) {
     return <DashboardClassic />;
   }
@@ -110,6 +122,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fAlertTime={fAlertTime}
       fMobileQueue={fMobileQueue}
       fPlain={fPlain}
+      fSky={fSky}
     />
   );
 }
@@ -124,6 +137,7 @@ function DashboardV2Inner({
   fAlertTime,
   fMobileQueue,
   fPlain,
+  fSky,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -131,6 +145,7 @@ function DashboardV2Inner({
   fAlertTime: boolean;
   fMobileQueue: boolean;
   fPlain: boolean;
+  fSky: boolean;
 }) {
   const {
     user,
@@ -391,6 +406,17 @@ function DashboardV2Inner({
     [activeReminders]
   );
 
+  const upcoming7Amount = useMemo(
+    () =>
+      activeReminders
+        .filter((r) => {
+          const d = getDaysDiffFromToday(r.due_date);
+          return d >= 0 && d <= 7;
+        })
+        .reduce((acc, r) => acc + Number(r.amount || 0), 0),
+    [activeReminders]
+  );
+
   const overdueCount = useMemo(
     () =>
       activeReminders.filter((r) => getDaysDiffFromToday(r.due_date) < 0)
@@ -497,90 +523,186 @@ function DashboardV2Inner({
     }
   };
 
+  const skyClock = useDeviceSkyClock();
   const showSkeleton = fLoading && !hasLoaded && !loadError;
   const showError = fLoading && Boolean(loadError);
   const greetingNamePending = fLoading && !effectiveUser && (authLoading || loadingData);
 
+  // Never show a clear sky on failed or pending load
+  const skyTotal = showSkeleton || showError ? 4 : todayIncoming.length + todayCleared.length;
+  const skyOpen = showSkeleton || showError ? 4 : todayIncoming.length;
+  const firstName = effectiveUser?.full_name?.split(" ")[0] || "";
+
   return (
     <div className={fMobileQueue ? "flex flex-col gap-4 sm:gap-5" : "space-y-5"}>
-      {/* Vibrant Hero Welcome Banner */}
-      <div
-        className={`vibrant-banner rounded-2xl text-white animate-fade-up ${
-          fMobileQueue ? "order-1 p-3.5 sm:p-5" : "p-4 sm:p-5"
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex bg-white p-1.5 rounded-2xl shadow-md">
-              <BrandLogo size={36} showTagline={false} compact />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                {greetingNamePending ? (
-                  <div
-                    className="h-6 w-32 rounded-lg bg-white/25 animate-pulse"
-                    role="status"
-                    aria-label="Loading profile"
-                  />
-                ) : (
-                  <h1 className="text-lg sm:text-xl font-extrabold text-white">
-                    {effectiveUser?.full_name
-                      ? `Hi, ${effectiveUser.full_name.split(" ")[0]}`
-                      : fLoading
-                      ? "Welcome back"
-                      : "Hi, Member"}
-                  </h1>
-                )}
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wide shadow-xs">
-                  <Sparkles className="w-2.5 h-2.5" />
-                  Today&apos;s View
-                </span>
+      {/* Hero Banner: SkyScene (Phase 2) or Classic Vibrant Banner */}
+      {fSky ? (
+        <SkyScene
+          total={skyTotal}
+          open={skyOpen}
+          period={skyClock.period}
+          className={fMobileQueue ? "order-1" : ""}
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div className="v2-sky-card rounded-2xl p-4 sm:p-5 max-w-xl">
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex bg-white p-1.5 rounded-2xl shadow-xs shrink-0">
+                  <BrandLogo size={34} showTagline={false} compact />
+                </div>
+                <div className="min-w-0">
+                  {greetingNamePending ? (
+                    <div
+                      className="v2-skeleton h-6 w-40 rounded-lg"
+                      role="status"
+                      aria-label="Loading profile"
+                    />
+                  ) : (
+                    <h1 className="text-lg sm:text-2xl font-extrabold leading-tight">
+                      {skyClock.greeting}
+                      {firstName ? `, ${firstName}` : ""}
+                    </h1>
+                  )}
+                  {showSkeleton ? (
+                    <div className="v2-skeleton h-4 w-56 max-w-full rounded mt-1.5" />
+                  ) : showError ? (
+                    <p className="text-sm font-semibold mt-1 text-[#b3261e]">
+                      Could not load your alerts. Tap Retry below.
+                    </p>
+                  ) : todayIncoming.length === 0 ? (
+                    <p className="text-sm font-semibold mt-1">
+                      All clear. Nothing left for today.
+                    </p>
+                  ) : (
+                    <p className="text-sm v2-sky-muted mt-1 font-medium">
+                      {todayIncoming.length} item
+                      {todayIncoming.length > 1 ? "s" : ""} due today — tick each
+                      one off to clear the sky.
+                    </p>
+                  )}
+                </div>
               </div>
-              {showSkeleton ? (
-                <div className="h-4 w-56 max-w-full rounded bg-white/25 mt-1.5 animate-pulse" />
-              ) : showError ? (
-                <p className="text-xs text-amber-200 mt-0.5 font-semibold">
-                  Could not load your alerts. Tap Retry below.
-                </p>
-              ) : (
-                <p className="text-xs text-blue-100 mt-0.5 font-medium">
-                  {todayIncoming.length > 0
-                    ? fPlain
-                      ? `${todayIncoming.length} item${
-                          todayIncoming.length > 1 ? "s" : ""
-                        } due today — tick each one off as you finish.`
-                      : `${todayIncoming.length} alert${
-                          todayIncoming.length > 1 ? "s" : ""
-                        } on queue for today — tap tick once done.`
-                    : "All clear for today — zero pending alerts remaining!"}
-                </p>
-              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="v2-sky-card rounded-2xl px-4 py-3 min-w-[175px]">
+                <div className="text-xs font-semibold v2-sky-muted">
+                  Due in next 7 days
+                </div>
+                {showSkeleton ? (
+                  <div className="v2-skeleton h-6 w-24 rounded mt-1" />
+                ) : showError ? (
+                  <div className="text-sm font-bold mt-0.5">—</div>
+                ) : (
+                  <div className="text-lg sm:text-xl font-extrabold tabular-nums mt-0.5">
+                    {formatMoneyINR(upcoming7Amount)}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={fetchSyncedData}
+                className="v2-sky-card min-w-[44px] min-h-[44px] px-3 rounded-2xl flex items-center justify-center cursor-pointer transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
+                title="Refresh"
+                aria-label="Refresh alerts"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`}
+                />
+              </button>
+
+              <Link
+                href="/records"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-2xl bg-[#1d5be0] hover:bg-[#1748b8] text-white text-sm font-bold shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>
+                  Records
+                  {showSkeleton || showError ? "" : ` (${activeReminders.length})`}
+                </span>
+              </Link>
             </div>
           </div>
+        </SkyScene>
+      ) : (
+        <div
+          className={`vibrant-banner rounded-2xl text-white animate-fade-up ${
+            fMobileQueue ? "order-1 p-3.5 sm:p-5" : "p-4 sm:p-5"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:flex bg-white p-1.5 rounded-2xl shadow-md">
+                <BrandLogo size={36} showTagline={false} compact />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {greetingNamePending ? (
+                    <div
+                      className="h-6 w-32 rounded-lg bg-white/25 animate-pulse"
+                      role="status"
+                      aria-label="Loading profile"
+                    />
+                  ) : (
+                    <h1 className="text-lg sm:text-xl font-extrabold text-white">
+                      {effectiveUser?.full_name
+                        ? `Hi, ${effectiveUser.full_name.split(" ")[0]}`
+                        : fLoading
+                        ? "Welcome back"
+                        : "Hi, Member"}
+                    </h1>
+                  )}
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wide shadow-xs">
+                    <Sparkles className="w-2.5 h-2.5" />
+                    Today&apos;s View
+                  </span>
+                </div>
+                {showSkeleton ? (
+                  <div className="h-4 w-56 max-w-full rounded bg-white/25 mt-1.5 animate-pulse" />
+                ) : showError ? (
+                  <p className="text-xs text-amber-200 mt-0.5 font-semibold">
+                    Could not load your alerts. Tap Retry below.
+                  </p>
+                ) : (
+                  <p className="text-xs text-blue-100 mt-0.5 font-medium">
+                    {todayIncoming.length > 0
+                      ? fPlain
+                        ? `${todayIncoming.length} item${
+                            todayIncoming.length > 1 ? "s" : ""
+                          } due today — tick each one off as you finish.`
+                        : `${todayIncoming.length} alert${
+                            todayIncoming.length > 1 ? "s" : ""
+                          } on queue for today — tap tick once done.`
+                      : "All clear for today — zero pending alerts remaining!"}
+                  </p>
+                )}
+              </div>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={fetchSyncedData}
-              className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer transition"
-              title="Refresh Sync"
-            >
-              <RefreshCw
-                className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`}
-              />
-            </button>
-            <Link
-              href="/records"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-xs font-extrabold shadow-md transition"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>
-                All Policies, Cards &amp; Bills
-                {showSkeleton || showError ? "" : ` (${activeReminders.length})`}
-              </span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={fetchSyncedData}
+                className="p-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer transition"
+                title="Refresh Sync"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`}
+                />
+              </button>
+              <Link
+                href="/records"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-xs font-extrabold shadow-md transition"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>
+                  All Policies, Cards &amp; Bills
+                  {showSkeleton || showError ? "" : ` (${activeReminders.length})`}
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* TOP VISUAL GRAPH & SUMMARY TRIO */}
       <div

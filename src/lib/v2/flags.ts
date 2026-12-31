@@ -14,7 +14,7 @@ export const V2_FEATURES = {
   mobileQueueFirst: true, // F6
   plainLabels: true, // F7
   // Phase 2: new look
-  skyScene: false, // 1 and 8
+  skyScene: true, // 1 and 8
   iconSidebar: false, // 2
   frostedCards: false, // 3
   weekStrip: false, // 6

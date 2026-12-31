@@ -176,3 +176,36 @@
     margin-inline: auto;
   }
 }
+
+/* Phase 2: SkyScene frosted readable cards (high contrast across all 4 periods) */
+[data-ui="v2"] .v2-sky {
+  min-height: 210px;
+}
+
+[data-ui="v2"] .v2-sky-card {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  color: var(--sky-ink);
+  box-shadow: 0 4px 20px rgba(16, 35, 63, 0.08);
+}
+
+[data-ui="v2"] .v2-sky[data-period="night"] .v2-sky-card {
+  background: rgba(15, 28, 63, 0.78);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+[data-ui="v2"] .v2-sky-muted {
+  color: #2d4363;
+}
+
+[data-ui="v2"] .v2-sky[data-period="dawn"] .v2-sky-muted,
+[data-ui="v2"] .v2-sky[data-period="dusk"] .v2-sky-muted {
+  color: #543158;
+}
+
+[data-ui="v2"] .v2-sky[data-period="night"] .v2-sky-muted {
+  color: #d6e4ff;
+}

@@ -20,6 +20,8 @@ import {
   LogOut,
   MapPin,
   MessageSquareShare,
+  PanelLeftClose,
+  PanelLeftOpen,
   QrCode,
   RefreshCw,
   Settings,
@@ -46,22 +48,38 @@ const DAILY_TOOLS_SUBMENU = [
   { id: "qr", label: "Quick QR Maker", icon: QrCode, color: "text-cyan-600" },
 ];
 
+const SIDEBAR_STORAGE_KEY = "am_v2_sidebar_expanded";
+
 export function AppShellV2({ children }: { children: React.ReactNode }) {
   const fPlain = useV2("plainLabels");
+  const fIconSidebar = useV2("iconSidebar");
+  const fCalm = useV2("frostedCards");
 
-  if (!fPlain) {
+  if (!fPlain && !fIconSidebar && !fCalm) {
     return <AppShell>{children}</AppShell>;
   }
 
-  return <AppShellV2Inner fPlain={fPlain}>{children}</AppShellV2Inner>;
+  return (
+    <AppShellV2Inner
+      fPlain={fPlain}
+      fIconSidebar={fIconSidebar}
+      fCalm={fCalm}
+    >
+      {children}
+    </AppShellV2Inner>
+  );
 }
 
 function AppShellV2Inner({
   children,
   fPlain,
+  fIconSidebar,
+  fCalm,
 }: {
   children: React.ReactNode;
   fPlain: boolean;
+  fIconSidebar: boolean;
+  fCalm: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -71,6 +89,32 @@ function AppShellV2Inner({
   const [gcalModalOpen, setGcalModalOpen] = useState(false);
   const [desktopToolsOpen, setDesktopToolsOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+
+  // Remember slim/expanded sidebar preference
+  useEffect(() => {
+    if (!fIconSidebar) return;
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "1") {
+        Promise.resolve().then(() => setSidebarExpanded(true));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [fIconSidebar]);
+
+  const toggleSidebarExpanded = () => {
+    setSidebarExpanded((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const {
     user,
@@ -91,7 +135,7 @@ function AppShellV2Inner({
     if (gcalParam === "connected") {
       refreshSession().then(() => {
         notify(
-          "✅ Google Calendar synced successfully! All new reminders & alerts will auto-sync."
+          "Google Calendar synced successfully! All new reminders & alerts will auto-sync."
         );
       });
       router.replace(pathname);
@@ -128,350 +172,624 @@ function AppShellV2Inner({
   const isMoreRoute = pathname.startsWith("/tools");
   const isSettingsRoute = pathname.startsWith("/ui/settings");
   const activeToolQuery = searchParams.get("tool") || "pincode";
-  const isProPlan = Boolean(user && (!quota?.is_free || user.plan_status === "pro"));
+  const isProPlan = Boolean(
+    user && (!quota?.is_free || user.plan_status === "pro")
+  );
+  const alertsNavLabel = fPlain ? "Alerts" : "Set Quick & Time Alerts";
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
-      {/* Desktop User Sidebar */}
-      <aside className="hidden md:flex md:w-68 md:flex-col md:justify-between bg-gradient-to-b from-white via-blue-50/35 to-violet-50/40 backdrop-blur-md border-r border-indigo-200/70 shrink-0 sticky top-0 h-screen z-30 overflow-y-auto shadow-[4px_0_24px_rgba(79,70,229,0.06)]">
-        <div className="p-5">
-          <div className="pb-4 border-b border-indigo-100">
-            <Link href="/">
-              <BrandLogo size={38} badgeText="SYNC" />
-            </Link>
-          </div>
-
-          <div className="mt-4 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/90 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse-soft shadow-xs shadow-emerald-400" />
-              <span>Desktop + APK Synced</span>
-            </div>
-            <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
-          </div>
-
-          <nav className="mt-5 space-y-2 text-sm">
-            <Link
-              href="/"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
-                pathname === "/"
-                  ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white shadow-md shadow-blue-600/30"
-                  : "bg-blue-50/60 text-blue-900 border border-blue-100 hover:bg-blue-100/80"
+    <div
+      className={`min-h-screen flex flex-col md:flex-row ${
+        fCalm ? "v2-calm-surface" : ""
+      }`}
+    >
+      {/* DESKTOP SIDEBAR: Slim 72px Icon Sidebar (Phase 2) OR Standard Sidebar */}
+      {fIconSidebar ? (
+        <aside
+          aria-label="Primary navigation"
+          className={`hidden md:flex md:flex-col md:justify-between bg-white border-r border-[#d5deea] shrink-0 sticky top-0 h-screen z-30 transition-[width] duration-200 ease-out ${
+            sidebarExpanded ? "w-64" : "w-[72px]"
+          }`}
+        >
+          <div className={sidebarExpanded ? "p-4 overflow-y-auto" : "py-4 px-2 flex flex-col items-center"}>
+            {/* Brand + Expand/Collapse Toggle */}
+            <div
+              className={`w-full flex items-center pb-3 border-b border-[#d5deea] ${
+                sidebarExpanded ? "justify-between" : "flex-col gap-2"
               }`}
             >
-              <LayoutDashboard
-                className={`w-4 h-4 shrink-0 ${
-                  pathname === "/" ? "text-amber-300" : "text-blue-600"
-                }`}
-              />
-              <span>Today&apos;s Dashboard</span>
-            </Link>
-
-            <Link
-              href="/records"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
-                pathname.startsWith("/records")
-                  ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30"
-                  : "bg-emerald-50/60 text-emerald-950 border border-emerald-100 hover:bg-emerald-100/80"
-              }`}
-            >
-              <BookOpen
-                className={`w-4 h-4 shrink-0 ${
-                  pathname.startsWith("/records")
-                    ? "text-amber-200"
-                    : "text-emerald-600"
-                }`}
-              />
-              <span>Policies, Cards &amp; Bills</span>
-            </Link>
-
-            <Link
-              href="/alerts"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
-                pathname.startsWith("/alerts")
-                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/30"
-                  : "bg-amber-50/70 text-amber-950 border border-amber-200/70 hover:bg-amber-100/80"
-              }`}
-            >
-              <BellPlus
-                className={`w-4 h-4 shrink-0 ${
-                  pathname.startsWith("/alerts") ? "text-white" : "text-amber-600"
-                }`}
-              />
-              <span>{fPlain ? "Alerts" : "Set Quick & Time Alerts"}</span>
-            </Link>
-
-            <div className="pt-1">
+              <Link
+                href="/"
+                aria-label="AlertMinder home"
+                title="AlertMinder"
+                className="flex items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
+              >
+                <BrandLogo
+                  size={34}
+                  compact={!sidebarExpanded}
+                  showTagline={false}
+                />
+              </Link>
               <button
                 type="button"
-                onClick={() => setDesktopToolsOpen((v) => !v)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
-                  isMoreRoute
-                    ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-600/25"
-                    : "bg-violet-50/70 text-violet-950 border border-violet-200/70 hover:bg-violet-100/80"
-                }`}
+                onClick={toggleSidebarExpanded}
+                aria-expanded={sidebarExpanded}
+                aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+                title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#4a5d7a] hover:bg-slate-100 hover:text-[#10233f] cursor-pointer transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
               >
-                <span className="flex items-center gap-3">
-                  <Wrench
-                    className={`w-4 h-4 shrink-0 ${
-                      isMoreRoute ? "text-amber-300" : "text-violet-600"
-                    }`}
-                  />
-                  <span>7 Daily Utility Tools</span>
-                </span>
-                {desktopToolsOpen ? (
-                  <ChevronDown className="w-4 h-4 shrink-0" />
+                {sidebarExpanded ? (
+                  <PanelLeftClose className="w-5 h-5" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 shrink-0" />
+                  <PanelLeftOpen className="w-5 h-5" />
                 )}
               </button>
-
-              {desktopToolsOpen && (
-                <div className="mt-1.5 ml-3 pl-2.5 border-l-2 border-violet-200 space-y-1 animate-fade-up">
-                  {DAILY_TOOLS_SUBMENU.map((tool) => {
-                    const ToolIcon = tool.icon;
-                    const toolActive =
-                      isMoreRoute && activeToolQuery === tool.id;
-                    return (
-                      <Link
-                        key={tool.id}
-                        href={`/tools?tool=${tool.id}`}
-                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition ${
-                          toolActive
-                            ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-xs"
-                            : "bg-white/80 text-slate-700 hover:bg-violet-50 hover:text-violet-900 border border-slate-100"
-                        }`}
-                      >
-                        <ToolIcon
-                          className={`w-3.5 h-3.5 shrink-0 ${
-                            toolActive ? "text-amber-300" : tool.color
-                          }`}
-                        />
-                        <span className="truncate">{tool.label}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
-            <Link
-              href="/ui/settings"
-              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
-                isSettingsRoute
-                  ? "bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-md"
-                  : "bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100"
+            {/* Small Sync Dot */}
+            <div
+              className={`mt-3 flex items-center ${
+                sidebarExpanded
+                  ? "w-full gap-2 px-3 py-1.5 rounded-xl bg-[#f4f8fd] border border-[#d5deea]"
+                  : "justify-center"
               }`}
+              title="Desktop + APK Synced"
             >
-              <Settings
-                className={`w-4 h-4 shrink-0 ${
-                  isSettingsRoute ? "text-amber-300" : "text-slate-600"
-                }`}
+              <span
+                className="w-2.5 h-2.5 rounded-full bg-[#1b6e47] shrink-0"
+                aria-label="Desktop and mobile app synced"
               />
-              <span>Settings &amp; Help</span>
-            </Link>
-          </nav>
-
-          {/* Plan Card */}
-          {user && user.role !== "admin" && (
-            <div className="mt-5 p-3.5 rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50 to-violet-50 border border-indigo-200/80 text-xs space-y-2 shadow-xs">
-              <div className="flex items-center justify-between gap-1">
-                <span className="font-extrabold text-indigo-950 truncate">
-                  {quota?.plan_name || `${user.package_type} Plan`}
+              {sidebarExpanded && (
+                <span className="text-xs font-semibold text-[#10233f] truncate">
+                  Synced
                 </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-white font-extrabold text-[10px] uppercase shadow-xs ${
-                    quota?.is_free ? "bg-amber-500" : "bg-emerald-500"
-                  }`}
-                >
-                  {quota?.is_free ? "Free" : "Pro"}
-                </span>
-              </div>
-
-              {quota && (
-                <div className="space-y-1 text-[11px] text-indigo-900/90">
-                  <div className="flex justify-between">
-                    <span>Reminders:</span>
-                    <strong>
-                      {quota.reminders_used} /{" "}
-                      {quota.reminders_limit < 0 ? "∞" : quota.reminders_limit}
-                    </strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Alerts:</span>
-                    <strong>
-                      {quota.alerts_used} /{" "}
-                      {quota.alerts_limit < 0 ? "∞" : quota.alerts_limit}
-                    </strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Doc Scans:</span>
-                    <strong>
-                      {quota.uploads_used} /{" "}
-                      {quota.uploads_limit < 0 ? "∞" : quota.uploads_limit}
-                    </strong>
-                  </div>
-                </div>
-              )}
-
-              {user.subscription_end_date && (
-                <div className="text-[11px] text-indigo-800/80 font-medium flex items-center gap-1.5 pt-0.5">
-                  <CalendarCheck2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  <span>Valid till {user.subscription_end_date}</span>
-                </div>
-              )}
-
-              {fPlain && isProPlan ? (
-                <Link
-                  href="/ui/settings"
-                  className="block w-full text-center py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-50 border border-indigo-200 text-indigo-900 text-xs font-bold shadow-xs"
-                >
-                  Manage plan
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openUpgradeModal()}
-                  className="w-full py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-[11px] font-extrabold shadow-xs cursor-pointer"
-                >
-                  ✨ Upgrade / Buy Plan
-                </button>
               )}
             </div>
-          )}
 
-          {/* Google Calendar Card */}
-          {user && (
-            <div className="mt-4 p-3.5 rounded-xl bg-white border-2 border-blue-200/90 text-xs space-y-2 shadow-xs">
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-[#2563EB]" />
-                  <span>Google Calendar</span>
-                </span>
-                {user.google_calendar_connected && (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
-                    Synced
-                  </span>
-                )}
-              </div>
+            {/* Single-Accent Icon Navigation */}
+            <nav className="mt-4 w-full space-y-1.5 text-sm">
+              {[
+                {
+                  href: "/",
+                  label: "Today's Dashboard",
+                  active: pathname === "/",
+                  icon: LayoutDashboard,
+                },
+                {
+                  href: "/records",
+                  label: "Policies, Cards & Bills",
+                  active: pathname.startsWith("/records"),
+                  icon: BookOpen,
+                },
+                {
+                  href: "/alerts",
+                  label: alertsNavLabel,
+                  active: pathname.startsWith("/alerts"),
+                  icon: BellPlus,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-label={item.label}
+                    aria-current={item.active ? "page" : undefined}
+                    title={item.label}
+                    className={`group flex items-center min-h-[44px] rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                      sidebarExpanded
+                        ? "gap-3 px-3"
+                        : "justify-center px-0 w-full"
+                    } ${
+                      item.active
+                        ? "bg-[#1d5be0] text-white"
+                        : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" />
+                    {sidebarExpanded && (
+                      <span className="truncate">{item.label}</span>
+                    )}
+                  </Link>
+                );
+              })}
 
-              {user.google_calendar_connected ? (
-                <div className="space-y-1.5">
-                  <div className="text-[11px] text-emerald-700 font-semibold truncate">
-                    ✓ Linked: {user.google_calendar_email || user.email}
-                  </div>
+              {/* 7 Daily Utility Tools */}
+              {sidebarExpanded ? (
+                <div>
                   <button
                     type="button"
-                    onClick={handleDisconnectGcal}
-                    className="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-[11px] font-bold cursor-pointer transition"
+                    onClick={() => setDesktopToolsOpen((v) => !v)}
+                    aria-expanded={desktopToolsOpen}
+                    aria-label="7 Daily Utility Tools"
+                    title="7 Daily Utility Tools"
+                    className={`w-full flex items-center justify-between min-h-[44px] px-3 rounded-xl font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                      isMoreRoute
+                        ? "bg-[#1d5be0] text-white"
+                        : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                    }`}
                   >
-                    Disconnect Calendar
+                    <span className="flex items-center gap-3 truncate">
+                      <Wrench className="w-5 h-5 shrink-0" />
+                      <span className="truncate">Daily Tools</span>
+                    </span>
+                    {desktopToolsOpen ? (
+                      <ChevronDown className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 shrink-0" />
+                    )}
                   </button>
+                  {desktopToolsOpen && (
+                    <div className="mt-1 ml-3 pl-2.5 border-l border-[#d5deea] space-y-1">
+                      {DAILY_TOOLS_SUBMENU.map((tool) => {
+                        const ToolIcon = tool.icon;
+                        const toolActive =
+                          isMoreRoute && activeToolQuery === tool.id;
+                        return (
+                          <Link
+                            key={tool.id}
+                            href={`/tools?tool=${tool.id}`}
+                            className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-xl text-xs font-semibold transition ${
+                              toolActive
+                                ? "bg-[#1d5be0] text-white"
+                                : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                            }`}
+                          >
+                            <ToolIcon className="w-4 h-4 shrink-0" />
+                            <span className="truncate">{tool.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               ) : (
+                <Link
+                  href="/tools"
+                  aria-label="7 Daily Utility Tools"
+                  aria-current={isMoreRoute ? "page" : undefined}
+                  title="7 Daily Utility Tools"
+                  className={`flex items-center justify-center min-h-[44px] w-full rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                    isMoreRoute
+                      ? "bg-[#1d5be0] text-white"
+                      : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                  }`}
+                >
+                  <Wrench className="w-5 h-5 shrink-0" />
+                </Link>
+              )}
+
+              {/* Settings & Help (holds Plan, Google Calendar, Mobile App, Help, Switch to Classic) */}
+              <Link
+                href="/ui/settings"
+                aria-label="Settings and Help"
+                aria-current={isSettingsRoute ? "page" : undefined}
+                title="Settings & Help"
+                className={`flex items-center min-h-[44px] rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                  sidebarExpanded ? "gap-3 px-3" : "justify-center px-0 w-full"
+                } ${
+                  isSettingsRoute
+                    ? "bg-[#1d5be0] text-white"
+                    : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                }`}
+              >
+                <Settings className="w-5 h-5 shrink-0" />
+                {sidebarExpanded && (
+                  <span className="truncate">Settings &amp; Help</span>
+                )}
+              </Link>
+
+              {user?.role === "admin" && (
+                <Link
+                  href="/admin"
+                  aria-label="Admin ERP Center"
+                  title="Admin ERP Center"
+                  className={`flex items-center min-h-[44px] rounded-xl font-semibold transition text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                    sidebarExpanded ? "gap-3 px-3" : "justify-center px-0 w-full"
+                  }`}
+                >
+                  <Shield className="w-5 h-5 shrink-0" />
+                  {sidebarExpanded && (
+                    <span className="truncate">Admin ERP</span>
+                  )}
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          {/* Slim Sidebar Footer */}
+          <div
+            className={`border-t border-[#d5deea] ${
+              sidebarExpanded ? "p-3.5" : "p-2 flex flex-col items-center"
+            }`}
+          >
+            {user && (
+              <div
+                className={`flex items-center ${
+                  sidebarExpanded ? "justify-between gap-2 w-full" : "justify-center"
+                }`}
+              >
+                {sidebarExpanded && (
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[#10233f] truncate">
+                      {user.full_name}
+                    </div>
+                    <div className="text-xs text-[#4a5d7a] truncate">
+                      {user.email}
+                    </div>
+                  </div>
+                )}
                 <button
                   type="button"
-                  onClick={() => setGcalModalOpen(true)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-gradient-to-r from-[#2563EB] to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-[11px] font-extrabold shadow-xs transition cursor-pointer"
+                  onClick={() => logout("/login")}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#4a5d7a] hover:bg-rose-50 hover:text-[#b3261e] transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Connect Google Calendar</span>
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Mobile APK Card */}
-          {platform !== "apk" && (
-            <div className="mt-4 p-3.5 rounded-xl bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#1D4ED8] text-white space-y-2 shadow-md shadow-indigo-900/20">
-              <div className="flex items-center gap-2 text-xs font-extrabold">
-                <Smartphone className="w-4 h-4 text-amber-300" />
-                <span>Pocket Mobile App</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
-                <a
-                  href={apkHref}
-                  download
-                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-[11px] font-extrabold shadow-xs"
-                >
-                  <Download className="w-3 h-3" />
-                  <span>Get APK</span>
-                </a>
-                <button
-                  onClick={triggerPwaInstall}
-                  className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer"
-                >
-                  {canInstallPwa ? "Install PWA" : "Web App"}
+                  <LogOut className="w-5 h-5" />
                 </button>
               </div>
-            </div>
-          )}
-
-          {user?.role === "admin" && (
-            <div className="mt-4 pt-3 border-t border-indigo-100">
-              <Link
-                href="/admin"
-                className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-xs font-extrabold shadow-xs transition"
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>Admin ERP Center</span>
+            )}
+          </div>
+        </aside>
+      ) : (
+        /* Classic-width V2 sidebar (when iconSidebar flag is false) */
+        <aside className="hidden md:flex md:w-68 md:flex-col md:justify-between bg-gradient-to-b from-white via-blue-50/35 to-violet-50/40 backdrop-blur-md border-r border-indigo-200/70 shrink-0 sticky top-0 h-screen z-30 overflow-y-auto shadow-[4px_0_24px_rgba(79,70,229,0.06)]">
+          <div className="p-5">
+            <div className="pb-4 border-b border-indigo-100">
+              <Link href="/">
+                <BrandLogo size={38} badgeText="SYNC" />
               </Link>
             </div>
-          )}
-        </div>
 
-        {/* User Footer Profile */}
-        <div className="p-4 border-t border-indigo-100 bg-gradient-to-r from-blue-50/70 to-violet-50/70">
-          {user && (
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-xs font-extrabold text-slate-900 truncate">
-                  {user.full_name}
+            <div className="mt-4 px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/90 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse-soft shadow-xs shadow-emerald-400" />
+                <span>Desktop + APK Synced</span>
+              </div>
+              <RefreshCw className="w-3.5 h-3.5 text-emerald-600" />
+            </div>
+
+            <nav className="mt-5 space-y-2 text-sm">
+              <Link
+                href="/"
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
+                  pathname === "/"
+                    ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white shadow-md shadow-blue-600/30"
+                    : "bg-blue-50/60 text-blue-900 border border-blue-100 hover:bg-blue-100/80"
+                }`}
+              >
+                <LayoutDashboard
+                  className={`w-4 h-4 shrink-0 ${
+                    pathname === "/" ? "text-amber-300" : "text-blue-600"
+                  }`}
+                />
+                <span>Today&apos;s Dashboard</span>
+              </Link>
+
+              <Link
+                href="/records"
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
+                  pathname.startsWith("/records")
+                    ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-600/30"
+                    : "bg-emerald-50/60 text-emerald-950 border border-emerald-100 hover:bg-emerald-100/80"
+                }`}
+              >
+                <BookOpen
+                  className={`w-4 h-4 shrink-0 ${
+                    pathname.startsWith("/records")
+                      ? "text-amber-200"
+                      : "text-emerald-600"
+                  }`}
+                />
+                <span>Policies, Cards &amp; Bills</span>
+              </Link>
+
+              <Link
+                href="/alerts"
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
+                  pathname.startsWith("/alerts")
+                    ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/30"
+                    : "bg-amber-50/70 text-amber-950 border border-amber-200/70 hover:bg-amber-100/80"
+                }`}
+              >
+                <BellPlus
+                  className={`w-4 h-4 shrink-0 ${
+                    pathname.startsWith("/alerts")
+                      ? "text-white"
+                      : "text-amber-600"
+                  }`}
+                />
+                <span>{alertsNavLabel}</span>
+              </Link>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDesktopToolsOpen((v) => !v)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-bold transition-all cursor-pointer ${
+                    isMoreRoute
+                      ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-md shadow-violet-600/25"
+                      : "bg-violet-50/70 text-violet-950 border border-violet-200/70 hover:bg-violet-100/80"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Wrench
+                      className={`w-4 h-4 shrink-0 ${
+                        isMoreRoute ? "text-amber-300" : "text-violet-600"
+                      }`}
+                    />
+                    <span>7 Daily Utility Tools</span>
+                  </span>
+                  {desktopToolsOpen ? (
+                    <ChevronDown className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 shrink-0" />
+                  )}
+                </button>
+
+                {desktopToolsOpen && (
+                  <div className="mt-1.5 ml-3 pl-2.5 border-l-2 border-violet-200 space-y-1 animate-fade-up">
+                    {DAILY_TOOLS_SUBMENU.map((tool) => {
+                      const ToolIcon = tool.icon;
+                      const toolActive =
+                        isMoreRoute && activeToolQuery === tool.id;
+                      return (
+                        <Link
+                          key={tool.id}
+                          href={`/tools?tool=${tool.id}`}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition ${
+                            toolActive
+                              ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-xs"
+                              : "bg-white/80 text-slate-700 hover:bg-violet-50 hover:text-violet-900 border border-slate-100"
+                          }`}
+                        >
+                          <ToolIcon
+                            className={`w-3.5 h-3.5 shrink-0 ${
+                              toolActive ? "text-amber-300" : tool.color
+                            }`}
+                          />
+                          <span className="truncate">{tool.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href="/ui/settings"
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold transition-all ${
+                  isSettingsRoute
+                    ? "bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-md"
+                    : "bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <Settings
+                  className={`w-4 h-4 shrink-0 ${
+                    isSettingsRoute ? "text-amber-300" : "text-slate-600"
+                  }`}
+                />
+                <span>Settings &amp; Help</span>
+              </Link>
+            </nav>
+
+            {user && user.role !== "admin" && (
+              <div className="mt-5 p-3.5 rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50 to-violet-50 border border-indigo-200/80 text-xs space-y-2 shadow-xs">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-extrabold text-indigo-950 truncate">
+                    {quota?.plan_name || `${user.package_type} Plan`}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-white font-extrabold text-[10px] uppercase shadow-xs ${
+                      quota?.is_free ? "bg-amber-500" : "bg-emerald-500"
+                    }`}
+                  >
+                    {quota?.is_free ? "Free" : "Pro"}
+                  </span>
                 </div>
-                <div className="text-[11px] text-indigo-700 font-medium truncate">
-                  {user.email}
+
+                {quota && (
+                  <div className="space-y-1 text-[11px] text-indigo-900/90">
+                    <div className="flex justify-between">
+                      <span>Reminders:</span>
+                      <strong>
+                        {quota.reminders_used} /{" "}
+                        {quota.reminders_limit < 0
+                          ? "∞"
+                          : quota.reminders_limit}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Alerts:</span>
+                      <strong>
+                        {quota.alerts_used} /{" "}
+                        {quota.alerts_limit < 0 ? "∞" : quota.alerts_limit}
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Doc Scans:</span>
+                      <strong>
+                        {quota.uploads_used} /{" "}
+                        {quota.uploads_limit < 0 ? "∞" : quota.uploads_limit}
+                      </strong>
+                    </div>
+                  </div>
+                )}
+
+                {user.subscription_end_date && (
+                  <div className="text-[11px] text-indigo-800/80 font-medium flex items-center gap-1.5 pt-0.5">
+                    <CalendarCheck2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                    <span>Valid till {user.subscription_end_date}</span>
+                  </div>
+                )}
+
+                {fPlain && isProPlan ? (
+                  <Link
+                    href="/ui/settings"
+                    className="block w-full text-center py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-50 border border-indigo-200 text-indigo-900 text-xs font-bold shadow-xs"
+                  >
+                    Manage plan
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => openUpgradeModal()}
+                    className="w-full py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-[11px] font-extrabold shadow-xs cursor-pointer"
+                  >
+                    ✨ Upgrade / Buy Plan
+                  </button>
+                )}
+              </div>
+            )}
+
+            {user && (
+              <div className="mt-4 p-3.5 rounded-xl bg-white border-2 border-blue-200/90 text-xs space-y-2 shadow-xs">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-[#2563EB]" />
+                    <span>Google Calendar</span>
+                  </span>
+                  {user.google_calendar_connected && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
+                      Synced
+                    </span>
+                  )}
+                </div>
+
+                {user.google_calendar_connected ? (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-emerald-700 font-semibold truncate">
+                      ✓ Linked: {user.google_calendar_email || user.email}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleDisconnectGcal}
+                      className="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-[11px] font-bold cursor-pointer transition"
+                    >
+                      Disconnect Calendar
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setGcalModalOpen(true)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-gradient-to-r from-[#2563EB] to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-[11px] font-extrabold shadow-xs transition cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Connect Google Calendar</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {platform !== "apk" && (
+              <div className="mt-4 p-3.5 rounded-xl bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#1D4ED8] text-white space-y-2 shadow-md shadow-indigo-900/20">
+                <div className="flex items-center gap-2 text-xs font-extrabold">
+                  <Smartphone className="w-4 h-4 text-amber-300" />
+                  <span>Pocket Mobile App</span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                  <a
+                    href={apkHref}
+                    download
+                    className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-[11px] font-extrabold shadow-xs"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>Get APK</span>
+                  </a>
+                  <button
+                    onClick={triggerPwaInstall}
+                    className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    {canInstallPwa ? "Install PWA" : "Web App"}
+                  </button>
                 </div>
               </div>
-              <button
-                onClick={() => logout("/login")}
-                className="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition cursor-pointer"
-                title="Sign Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
-      </aside>
+            )}
+
+            {user?.role === "admin" && (
+              <div className="mt-4 pt-3 border-t border-indigo-100">
+                <Link
+                  href="/admin"
+                  className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-xs font-extrabold shadow-xs transition"
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>Admin ERP Center</span>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="p-4 border-t border-indigo-100 bg-gradient-to-r from-blue-50/70 to-violet-50/70">
+            {user && (
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-extrabold text-slate-900 truncate">
+                    {user.full_name}
+                  </div>
+                  <div className="text-[11px] text-indigo-700 font-medium truncate">
+                    {user.email}
+                  </div>
+                </div>
+                <button
+                  onClick={() => logout("/login")}
+                  className="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                  title="Sign Out"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
 
       {/* Mobile App Header */}
-      <header className="md:hidden sticky top-0 z-30 bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#6D28D9] text-white px-4 py-2.5 flex items-center justify-between shadow-md shadow-blue-900/20">
+      <header
+        className={`md:hidden sticky top-0 z-30 px-4 py-2.5 flex items-center justify-between ${
+          fCalm
+            ? "bg-white border-b border-[#d5deea] text-[#10233f]"
+            : "bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#6D28D9] text-white shadow-md shadow-blue-900/20"
+        }`}
+      >
         <Link href="/" className="flex items-center gap-2">
-          <div className="bg-white rounded-xl p-1 shadow-xs">
+          <div className={fCalm ? "" : "bg-white rounded-xl p-1 shadow-xs"}>
             <BrandLogo size={26} showTagline={false} compact />
           </div>
           <div>
-            <div className="font-extrabold text-sm leading-tight text-white">
+            <div
+              className={`font-extrabold text-sm leading-tight ${
+                fCalm ? "text-[#10233f]" : "text-white"
+              }`}
+            >
               AlertMinder
             </div>
-            <div className="text-[9px] font-bold text-amber-300 uppercase tracking-wider">
-              Smart Alerts App
+            <div
+              className={`text-[10px] font-semibold ${
+                fCalm ? "text-[#4a5d7a]" : "text-amber-300 uppercase tracking-wider font-bold"
+              }`}
+            >
+              Smart Alerts. Daily Tools.
             </div>
           </div>
         </Link>
         <div className="flex items-center gap-1.5">
-          {user?.subscription_end_date && user.role !== "admin" && (
-            <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-white text-[10px] font-bold capitalize">
-              {user.package_type}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/50 text-emerald-100 text-[10px] font-bold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse-soft" />
-            Live
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+              fCalm
+                ? "bg-[#f4f8fd] border border-[#d5deea] text-[#10233f]"
+                : "bg-emerald-400/20 border border-emerald-300/50 text-emerald-100 text-[10px] font-bold"
+            }`}
+            title="Synced"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#1b6e47]" />
+            <span>Live</span>
           </span>
           {user?.role === "admin" && (
             <Link
               href="/admin"
-              className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow-xs"
+              className="px-2.5 py-1 rounded-lg bg-[#1d5be0] text-white text-xs font-bold"
             >
               ERP
             </Link>
@@ -493,13 +811,24 @@ function AppShellV2Inner({
       </div>
 
       {/* 3-TAB MOBILE BOTTOM BAR */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/98 backdrop-blur-md border-t border-indigo-200/80 grid grid-cols-3 gap-1.5 py-1.5 px-3 shadow-[0_-6px_24px_rgba(79,70,229,0.12)]">
+      <nav
+        aria-label="Mobile navigation"
+        className={`md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-3 gap-1.5 py-1.5 px-3 ${
+          fCalm
+            ? "bg-white border-t border-[#d5deea]"
+            : "bg-white/98 backdrop-blur-md border-t border-indigo-200/80 shadow-[0_-6px_24px_rgba(79,70,229,0.12)]"
+        }`}
+      >
         <Link
           href="/"
           onClick={() => setMoreOpen(false)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-[11px] transition ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition ${
             pathname === "/" && !moreOpen
-              ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white font-extrabold shadow-sm"
+              ? fCalm
+                ? "bg-[#1d5be0] text-white font-bold"
+                : "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white font-extrabold shadow-sm"
+              : fCalm
+              ? "text-[#4a5d7a] font-semibold"
               : "text-blue-700 bg-blue-50/50 font-bold"
           }`}
         >
@@ -510,9 +839,13 @@ function AppShellV2Inner({
         <Link
           href="/alerts"
           onClick={() => setMoreOpen(false)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-[11px] transition ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition ${
             pathname.startsWith("/alerts") && !moreOpen
-              ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold shadow-sm"
+              ? fCalm
+                ? "bg-[#1d5be0] text-white font-bold"
+                : "bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold shadow-sm"
+              : fCalm
+              ? "text-[#4a5d7a] font-semibold"
               : "text-amber-800 bg-amber-50/60 font-bold"
           }`}
         >
@@ -523,12 +856,16 @@ function AppShellV2Inner({
         <button
           type="button"
           onClick={() => setMoreOpen((v) => !v)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-[11px] transition cursor-pointer ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition cursor-pointer ${
             moreOpen ||
             isMoreRoute ||
             isSettingsRoute ||
             pathname.startsWith("/records")
-              ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-extrabold shadow-sm"
+              ? fCalm
+                ? "bg-[#1d5be0] text-white font-bold"
+                : "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-extrabold shadow-sm"
+              : fCalm
+              ? "text-[#4a5d7a] font-semibold"
               : "text-violet-800 bg-violet-50/60 font-bold"
           }`}
         >
@@ -550,9 +887,9 @@ function AppShellV2Inner({
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <div className="text-sm font-extrabold text-slate-900">
-                  More &amp; Pocket Menu
+                  More &amp; Menu
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-xs text-slate-500">
                   {user?.full_name} &bull;{" "}
                   {user?.subscription_end_date
                     ? `Valid till ${user.subscription_end_date}`
@@ -571,11 +908,11 @@ function AppShellV2Inner({
             <Link
               href="/records"
               onClick={() => setMoreOpen(false)}
-              className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white text-xs font-extrabold shadow-sm"
+              className="w-full flex items-center justify-between min-h-[44px] px-4 py-3 rounded-2xl bg-[#1d5be0] text-white text-sm font-bold"
             >
               <span className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-amber-300" />
-                <span>All Policies, Cards &amp; Bills Book</span>
+                <BookOpen className="w-4 h-4" />
+                <span>Policies, Cards &amp; Bills</span>
               </span>
               <ChevronRight className="w-4 h-4" />
             </Link>
@@ -583,34 +920,34 @@ function AppShellV2Inner({
             <Link
               href="/ui/settings"
               onClick={() => setMoreOpen(false)}
-              className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-slate-100 text-slate-900 text-xs font-extrabold"
+              className="w-full flex items-center justify-between min-h-[44px] px-4 py-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea] text-[#10233f] text-sm font-bold"
             >
               <span className="flex items-center gap-2">
-                <Settings className="w-4 h-4 text-[#2563EB]" />
+                <Settings className="w-4 h-4 text-[#1d5be0]" />
                 <span>Settings &amp; Help</span>
               </span>
-              <ChevronRight className="w-4 h-4 text-slate-500" />
+              <ChevronRight className="w-4 h-4 text-[#4a5d7a]" />
             </Link>
 
-            <div className="rounded-2xl border border-blue-200/80 bg-blue-50/40 overflow-hidden">
+            <div className="rounded-2xl border border-[#d5deea] bg-[#f4f8fd] overflow-hidden">
               <button
                 type="button"
                 onClick={() => setMobileToolsOpen((v) => !v)}
-                className="w-full px-4 py-3 flex items-center justify-between text-xs font-extrabold text-slate-900"
+                className="w-full min-h-[44px] px-4 py-3 flex items-center justify-between text-sm font-bold text-[#10233f]"
               >
                 <span className="flex items-center gap-2">
-                  <Wrench className="w-4 h-4 text-[#2563EB]" />
+                  <Wrench className="w-4 h-4 text-[#1d5be0]" />
                   <span>7 Daily Utility Tools</span>
                 </span>
                 {mobileToolsOpen ? (
-                  <ChevronDown className="w-4 h-4 text-[#2563EB]" />
+                  <ChevronDown className="w-4 h-4 text-[#1d5be0]" />
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-slate-500" />
+                  <ChevronRight className="w-4 h-4 text-[#4a5d7a]" />
                 )}
               </button>
 
               {mobileToolsOpen && (
-                <div className="px-3 pb-3 space-y-1.5 animate-fade-up">
+                <div className="px-3 pb-3 space-y-1.5">
                   {DAILY_TOOLS_SUBMENU.map((tool) => {
                     const Icon = tool.icon;
                     const active = isMoreRoute && activeToolQuery === tool.id;
@@ -622,17 +959,13 @@ function AppShellV2Inner({
                           setMoreOpen(false);
                           router.push(`/tools?tool=${tool.id}`);
                         }}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold transition ${
+                        className={`w-full flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                           active
-                            ? "bg-[#2563EB] text-white"
-                            : "bg-white text-slate-800 border border-slate-200/80"
+                            ? "bg-[#1d5be0] text-white"
+                            : "bg-white text-[#10233f] border border-[#d5deea]"
                         }`}
                       >
-                        <Icon
-                          className={`w-4 h-4 shrink-0 ${
-                            active ? "text-amber-300" : tool.color
-                          }`}
-                        />
+                        <Icon className="w-4 h-4 shrink-0" />
                         <span>{tool.label}</span>
                       </button>
                     );
@@ -641,42 +974,13 @@ function AppShellV2Inner({
               )}
             </div>
 
-            {user &&
-              (user.google_calendar_connected ? (
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
-                  <span className="font-extrabold text-emerald-900 flex items-center gap-1.5 truncate">
-                    <Calendar className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span className="truncate">Google Calendar Synced</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleDisconnectGcal}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-rose-600 text-[10px] font-bold shrink-0"
-                  >
-                    Disconnect
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMoreOpen(false);
-                    setGcalModalOpen(true);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold shadow-sm cursor-pointer"
-                >
-                  <Calendar className="w-4 h-4" />
-                  <span>Connect with Google Calendar (1-Click)</span>
-                </button>
-              ))}
-
-            <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
+            <div className="grid grid-cols-2 gap-2 pt-1 text-sm">
               <Link
                 href="/legal"
                 onClick={() => setMoreOpen(false)}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold"
+                className="flex items-center justify-center gap-1.5 min-h-[44px] py-2.5 px-3 rounded-xl bg-slate-100 text-[#10233f] font-semibold"
               >
-                <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+                <ShieldCheck className="w-4 h-4 text-[#1d5be0]" />
                 <span>Legal &amp; Info</span>
               </Link>
               <button
@@ -685,7 +989,7 @@ function AppShellV2Inner({
                   setMoreOpen(false);
                   logout("/login");
                 }}
-                className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-rose-50 text-rose-700 font-bold border border-rose-200"
+                className="flex items-center justify-center gap-1.5 min-h-[44px] py-2.5 px-3 rounded-xl bg-rose-50 text-[#b3261e] font-semibold border border-rose-200"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>
@@ -703,7 +1007,7 @@ function AppShellV2Inner({
           onConnected={async (linkedEmail) => {
             await refreshSession();
             notify(
-              `✅ Google Calendar connected with ${linkedEmail}! All new reminders & alerts will auto-sync.`
+              `Google Calendar connected with ${linkedEmail}! All new reminders & alerts will auto-sync.`
             );
           }}
           onNotify={notify}

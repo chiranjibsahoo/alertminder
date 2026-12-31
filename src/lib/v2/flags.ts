@@ -15,7 +15,7 @@ export const V2_FEATURES = {
   plainLabels: true, // F7
   // Phase 2: new look
   skyScene: true, // 1 and 8
-  iconSidebar: false, // 2
+  iconSidebar: true, // 2
   frostedCards: false, // 3
   weekStrip: false, // 6
   tickUndo: false, // 7

@@ -19,7 +19,7 @@ export const V2_FEATURES = {
   frostedCards: true, // 3
   weekStrip: true, // 6
   tickUndo: true, // 7
-  cardMotion: false, // 9
+  cardMotion: true, // 9
   // Phase 3: daily use
   smartAdd: false, // 11
   billCalendar: false, // 12

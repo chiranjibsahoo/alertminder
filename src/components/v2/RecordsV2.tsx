@@ -24,13 +24,14 @@ import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { CategoryPillV2 } from "@/components/v2/CategoryPillV2";
+import { CountUpNumber } from "@/components/v2/CountUpNumber";
 import { V2Modal } from "@/components/v2/V2Modal";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
   V2ErrorState,
   V2RecordsSkeleton,
 } from "@/components/v2/V2LoadStates";
-import { formatShortDate } from "@/lib/v2/dates";
+import { formatMoneyINR, formatShortDate } from "@/lib/v2/dates";
 import {
   CATEGORY_SUBTYPES,
   extractFieldsFromText,
@@ -104,8 +105,9 @@ export function RecordsV2(props: RecordsV2Props) {
   const fOverlay = useV2("fullOverlay");
   const fPlain = useV2("plainLabels");
   const fCalm = useV2("frostedCards");
+  const fMotion = useV2("cardMotion");
 
-  if (!fLoading && !fShortDates && !fOverlay && !fPlain && !fCalm) {
+  if (!fLoading && !fShortDates && !fOverlay && !fPlain && !fCalm && !fMotion) {
     return <RecordsClassic />;
   }
 
@@ -117,6 +119,7 @@ export function RecordsV2(props: RecordsV2Props) {
       fOverlay={fOverlay}
       fPlain={fPlain}
       fCalm={fCalm}
+      fMotion={fMotion}
     />
   );
 }
@@ -128,12 +131,14 @@ function RecordsV2Inner({
   fOverlay,
   fPlain,
   fCalm,
+  fMotion,
 }: RecordsV2Props & {
   fLoading: boolean;
   fShortDates: boolean;
   fOverlay: boolean;
   fPlain: boolean;
   fCalm: boolean;
+  fMotion: boolean;
 }) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialReminders !== null;
@@ -809,7 +814,12 @@ function RecordsV2Inner({
                     fCalm ? "text-[#10233f]" : "text-violet-950"
                   }`}
                 >
-                  ₹{filteredTotals.totalPremium.toLocaleString("en-IN")}
+                  <CountUpNumber
+                    visitKey="records-total-amount"
+                    value={filteredTotals.totalPremium}
+                    format={formatMoneyINR}
+                    enabled={fMotion}
+                  />
                 </strong>
               </div>
               <div

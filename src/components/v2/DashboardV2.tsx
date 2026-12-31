@@ -24,6 +24,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
+import { CountUpNumber } from "@/components/v2/CountUpNumber";
 import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
 import { V2UndoToast } from "@/components/v2/V2UndoToast";
 import { WeekStrip } from "@/components/v2/WeekStrip";
@@ -130,6 +131,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fCalm={fCalm}
       fWeekStrip={fWeekStrip}
       fTickUndo={fTickUndo}
+      fMotion={fMotion}
     />
   );
 }
@@ -148,6 +150,7 @@ function DashboardV2Inner({
   fCalm,
   fWeekStrip,
   fTickUndo,
+  fMotion,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -159,6 +162,7 @@ function DashboardV2Inner({
   fCalm: boolean;
   fWeekStrip: boolean;
   fTickUndo: boolean;
+  fMotion: boolean;
 }) {
   const {
     user,
@@ -820,6 +824,10 @@ function DashboardV2Inner({
   const skyTotal = showSkeleton || showError ? 4 : todayIncoming.length + todayCleared.length;
   const skyOpen = showSkeleton || showError ? 4 : todayIncoming.length;
   const firstName = effectiveUser?.full_name?.split(" ")[0] || "";
+  const riseStyle = (index: number): React.CSSProperties | undefined =>
+    fMotion
+      ? ({ "--i": Math.min(index, 7) } as React.CSSProperties)
+      : undefined;
 
   return (
     <div className={fMobileQueue ? "flex flex-col gap-4 sm:gap-5" : "space-y-5"}>
@@ -882,7 +890,12 @@ function DashboardV2Inner({
                   <div className="text-sm font-bold mt-0.5">—</div>
                 ) : (
                   <div className="text-lg sm:text-xl font-extrabold tabular-nums mt-0.5">
-                    {formatMoneyINR(upcoming7Amount)}
+                    <CountUpNumber
+                      visitKey="dash-7d-amount"
+                      value={upcoming7Amount}
+                      format={formatMoneyINR}
+                      enabled={fMotion}
+                    />
                   </div>
                 )}
               </div>
@@ -994,20 +1007,27 @@ function DashboardV2Inner({
 
       {/* WEEK STRIP (Phase 2 Item 6) */}
       {fWeekStrip && !showSkeleton && !showError && (
-        <WeekStrip
-          reminders={reminders}
-          alerts={customAlerts}
-          selectedDayYmd={selectedDayYmd}
-          onSelectDay={setSelectedDayYmd}
-          className={fMobileQueue ? "order-3 md:order-2" : ""}
-        />
+        <div
+          className={`${fMobileQueue ? "order-3 md:order-2" : ""} ${
+            fMotion ? "v2-rise" : ""
+          }`}
+          style={riseStyle(1)}
+        >
+          <WeekStrip
+            reminders={reminders}
+            alerts={customAlerts}
+            selectedDayYmd={selectedDayYmd}
+            onSelectDay={setSelectedDayYmd}
+          />
+        </div>
       )}
 
       {/* TOP VISUAL GRAPH & SUMMARY TRIO */}
       <div
-        className={`grid grid-cols-1 lg:grid-cols-12 gap-4 animate-fade-up animate-delay-1 ${
-          fMobileQueue ? "order-4 md:order-4" : ""
-        }`}
+        className={`grid grid-cols-1 lg:grid-cols-12 gap-4 ${
+          fMotion ? "v2-rise" : "animate-fade-up animate-delay-1"
+        } ${fMobileQueue ? "order-4 md:order-4" : ""}`}
+        style={riseStyle(3)}
       >
         {/* 1. Circular Alert Summary Ring */}
         <div
@@ -1096,7 +1116,12 @@ function DashboardV2Inner({
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="text-lg font-extrabold text-[#10233f] tabular-nums">
-                    {circularMetrics.score}%
+                    <CountUpNumber
+                      visitKey="dash-health-score"
+                      value={circularMetrics.score}
+                      format={(n) => `${n}%`}
+                      enabled={fMotion}
+                    />
                   </span>
                   <span className="text-[10px] uppercase font-bold text-[#4a5d7a]">
                     Health
@@ -1208,9 +1233,16 @@ function DashboardV2Inner({
                       fSummary ? "v2-summary-val" : ""
                     }`}
                   >
-                    {fSummary
-                      ? `₹${totalScheduledAmount.toLocaleString("en-IN")}`
-                      : `₹${(totalScheduledAmount / 1000).toFixed(1)}k`}
+                    {fSummary ? (
+                      <CountUpNumber
+                        visitKey="dash-tracked-amount"
+                        value={totalScheduledAmount}
+                        format={formatMoneyINR}
+                        enabled={fMotion}
+                      />
+                    ) : (
+                      `₹${(totalScheduledAmount / 1000).toFixed(1)}k`
+                    )}
                   </strong>
                 </div>
               </div>
@@ -1352,7 +1384,8 @@ function DashboardV2Inner({
           fCalm
             ? "v2-card overflow-hidden"
             : "premium-card rounded-2xl overflow-hidden animate-fade-up animate-delay-2 border-indigo-200/80"
-        } ${fMobileQueue ? "order-2 md:order-3" : ""}`}
+        } ${fMotion ? "v2-rise" : ""} ${fMobileQueue ? "order-2 md:order-3" : ""}`}
+        style={riseStyle(2)}
       >
         <div
           className={
@@ -1434,7 +1467,7 @@ function DashboardV2Inner({
               </Link>
             </div>
           ) : (
-            displayedQueueItems.map((item) => {
+            displayedQueueItems.map((item, idx) => {
               const isTicking = Boolean(tickingKeys[item.key]);
               const v2Stage = fTickUndo ? tickStage[item.key] : undefined;
               const isV2Filling = v2Stage === "filling";
@@ -1444,7 +1477,14 @@ function DashboardV2Inner({
               return (
                 <div
                   key={item.key}
+                  style={
+                    fMotion && !isAnyTick
+                      ? ({ "--i": Math.min(idx, 7) } as React.CSSProperties)
+                      : undefined
+                  }
                   className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-all ${
+                    fMotion && !isAnyTick ? "v2-rise" : ""
+                  } ${
                     isV2Sliding
                       ? "v2-tick-card-sliding"
                       : isV2Filling

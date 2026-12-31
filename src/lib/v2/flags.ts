@@ -18,7 +18,7 @@ export const V2_FEATURES = {
   iconSidebar: true, // 2
   frostedCards: true, // 3
   weekStrip: true, // 6
-  tickUndo: false, // 7
+  tickUndo: true, // 7
   cardMotion: false, // 9
   // Phase 3: daily use
   smartAdd: false, // 11

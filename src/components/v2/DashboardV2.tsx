@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,6 +25,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
+import { V2UndoToast } from "@/components/v2/V2UndoToast";
 import { WeekStrip } from "@/components/v2/WeekStrip";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
@@ -128,6 +129,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fSky={fSky}
       fCalm={fCalm}
       fWeekStrip={fWeekStrip}
+      fTickUndo={fTickUndo}
     />
   );
 }
@@ -145,6 +147,7 @@ function DashboardV2Inner({
   fSky,
   fCalm,
   fWeekStrip,
+  fTickUndo,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -155,6 +158,7 @@ function DashboardV2Inner({
   fSky: boolean;
   fCalm: boolean;
   fWeekStrip: boolean;
+  fTickUndo: boolean;
 }) {
   const {
     user,
@@ -180,6 +184,31 @@ function DashboardV2Inner({
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [tickingKeys, setTickingKeys] = useState<Record<string, boolean>>({});
+  const [tickStage, setTickStage] = useState<
+    Record<string, "filling" | "sliding">
+  >({});
+  const [optimisticDoneKeys, setOptimisticDoneKeys] = useState<
+    Record<string, true>
+  >({});
+  const [activeUndo, setActiveUndo] = useState<{
+    key: string;
+    title: string;
+    kind: "bill" | "custom";
+  } | null>(null);
+  const undoPausedRef = useRef(false);
+  const pendingCommitsRef = useRef<
+    Map<
+      string,
+      {
+        item: UnifiedTodayItem;
+        remainingMs: number;
+        intervalId: number;
+        stageTimerId?: number;
+        hideTimerId?: number;
+        committed: boolean;
+      }
+    >
+  >(new Map());
   const [dismissedAutoIds, setDismissedAutoIds] = useState<
     Record<string, boolean>
   >({});
@@ -259,8 +288,9 @@ function DashboardV2Inner({
     };
   }, [fLoading]);
 
-  // Auto-Tick Watcher
+  // Auto-Tick Watcher (disabled under V2 tickUndo so items never disappear without Undo)
   useEffect(() => {
+    if (fTickUndo) return;
     const timer = setInterval(() => {
       const nowMs = Date.now();
       for (const a of customAlerts) {
@@ -292,7 +322,7 @@ function DashboardV2Inner({
       }
     }, 15000);
     return () => clearInterval(timer);
-  }, [customAlerts, dismissedAutoIds, tickingKeys]);
+  }, [customAlerts, dismissedAutoIds, tickingKeys, fTickUndo]);
 
   const activeReminders = useMemo(
     () => reminders.filter((r) => r.status === "active"),
@@ -328,7 +358,11 @@ function DashboardV2Inner({
             hour: "2-digit",
             minute: "2-digit",
           });
-      if (a.status === "completed" && !tickingKeys[`custom:${a.id}`]) {
+      const itemKey = `custom:${a.id}`;
+      if (
+        (a.status === "completed" && !tickingKeys[itemKey]) ||
+        (fTickUndo && optimisticDoneKeys[itemKey])
+      ) {
         cleared.push({
           key: `done-c-${a.id}`,
           title: a.title,
@@ -336,7 +370,7 @@ function DashboardV2Inner({
         });
       } else {
         incoming.push({
-          key: `custom:${a.id}`,
+          key: itemKey,
           id: a.id,
           kind: "custom",
           title: a.title,
@@ -351,9 +385,18 @@ function DashboardV2Inner({
     activeReminders.forEach((r) => {
       if (r.reminder_enabled === false) return;
       const diff = getDaysDiffFromToday(r.due_date);
+      const itemKey = `bill:${r.id}`;
       if (diff <= 0) {
+        if (fTickUndo && optimisticDoneKeys[itemKey]) {
+          cleared.push({
+            key: `done-b-${r.id}`,
+            title: r.title,
+            timeLabel: displayCategoryName(r.category),
+          });
+          return;
+        }
         incoming.push({
-          key: `bill:${r.id}`,
+          key: itemKey,
           id: r.id,
           kind: "bill",
           title: r.title,
@@ -379,7 +422,15 @@ function DashboardV2Inner({
       });
 
     return { todayIncoming: incoming, todayCleared: cleared };
-  }, [customAlerts, activeReminders, reminders, tickingKeys, fAlertTime]);
+  }, [
+    customAlerts,
+    activeReminders,
+    reminders,
+    tickingKeys,
+    optimisticDoneKeys,
+    fAlertTime,
+    fTickUndo,
+  ]);
 
   // Day-filtered list when user taps a day on the 7-day WeekStrip
   const displayedQueueItems = useMemo(() => {
@@ -408,9 +459,11 @@ function DashboardV2Inner({
 
     activeReminders.forEach((r) => {
       if (r.due_date !== selectedDayYmd) return;
+      const itemKey = `bill:${r.id}`;
+      if (fTickUndo && optimisticDoneKeys[itemKey]) return;
       const diff = getDaysDiffFromToday(r.due_date);
       items.push({
-        key: `bill:${r.id}`,
+        key: itemKey,
         id: r.id,
         kind: "bill",
         title: r.title,
@@ -429,9 +482,184 @@ function DashboardV2Inner({
     });
 
     return items;
-  }, [fWeekStrip, selectedDayYmd, todayIncoming, customAlerts, activeReminders]);
+  }, [
+    fWeekStrip,
+    fTickUndo,
+    selectedDayYmd,
+    todayIncoming,
+    customAlerts,
+    activeReminders,
+    optimisticDoneKeys,
+  ]);
+
+  const commitTickToServer = useCallback(
+    async (item: UnifiedTodayItem, keepalive = false) => {
+      try {
+        const res =
+          item.kind === "custom"
+            ? await fetch("/api/custom-alerts", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: item.id, status: "completed" }),
+                keepalive,
+              })
+            : await fetch("/api/reminders", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: item.id, action: "mark_paid" }),
+                keepalive,
+              });
+
+        if (!res.ok) {
+          throw new Error("Save failed");
+        }
+
+        if (!keepalive) {
+          await fetchSyncedData();
+          setOptimisticDoneKeys((prev) => {
+            const next = { ...prev };
+            delete next[item.key];
+            return next;
+          });
+        }
+      } catch {
+        if (!keepalive) {
+          // Bring the card back and notify user if saving fails
+          setOptimisticDoneKeys((prev) => {
+            const next = { ...prev };
+            delete next[item.key];
+            return next;
+          });
+          notify(
+            `Could not save "${item.title}". The item has been restored.`,
+            "error"
+          );
+        }
+      }
+    },
+    [fetchSyncedData, notify]
+  );
+
+  // Flush any pending undo commits immediately if the user closes or leaves the page
+  useEffect(() => {
+    if (!fTickUndo) return;
+    const flushPending = () => {
+      for (const [key, entry] of pendingCommitsRef.current.entries()) {
+        if (entry.committed) continue;
+        entry.committed = true;
+        window.clearInterval(entry.intervalId);
+        if (entry.stageTimerId) window.clearTimeout(entry.stageTimerId);
+        if (entry.hideTimerId) window.clearTimeout(entry.hideTimerId);
+        pendingCommitsRef.current.delete(key);
+        void commitTickToServer(entry.item, true);
+      }
+    };
+    window.addEventListener("pagehide", flushPending);
+    window.addEventListener("beforeunload", flushPending);
+    return () => {
+      window.removeEventListener("pagehide", flushPending);
+      window.removeEventListener("beforeunload", flushPending);
+      flushPending();
+    };
+  }, [fTickUndo, commitTickToServer]);
+
+  const handleUndoTick = useCallback((key: string) => {
+    const entry = pendingCommitsRef.current.get(key);
+    if (entry) {
+      window.clearInterval(entry.intervalId);
+      if (entry.stageTimerId) window.clearTimeout(entry.stageTimerId);
+      if (entry.hideTimerId) window.clearTimeout(entry.hideTimerId);
+      pendingCommitsRef.current.delete(key);
+    }
+    setTickStage((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setOptimisticDoneKeys((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setActiveUndo((curr) => (curr?.key === key ? null : curr));
+    undoPausedRef.current = false;
+  }, []);
+
+  const handleDismissUndo = useCallback(
+    (key: string) => {
+      const entry = pendingCommitsRef.current.get(key);
+      if (entry && !entry.committed) {
+        entry.committed = true;
+        window.clearInterval(entry.intervalId);
+        if (entry.stageTimerId) window.clearTimeout(entry.stageTimerId);
+        if (entry.hideTimerId) window.clearTimeout(entry.hideTimerId);
+        pendingCommitsRef.current.delete(key);
+        void commitTickToServer(entry.item, false);
+      }
+      setActiveUndo((curr) => (curr?.key === key ? null : curr));
+      undoPausedRef.current = false;
+    },
+    [commitTickToServer]
+  );
 
   const handlePocketTick = async (item: UnifiedTodayItem) => {
+    if (fTickUndo) {
+      // Fast double-tap guard: never queue or advance twice!
+      if (
+        pendingCommitsRef.current.has(item.key) ||
+        optimisticDoneKeys[item.key] ||
+        tickStage[item.key]
+      ) {
+        return;
+      }
+
+      // Stage 1: fill card with blue & draw SVG tick
+      setTickStage((prev) => ({ ...prev, [item.key]: "filling" }));
+
+      // Stage 2: slide card away
+      const stageTimerId = window.setTimeout(() => {
+        setTickStage((prev) =>
+          prev[item.key] ? { ...prev, [item.key]: "sliding" } : prev
+        );
+      }, 280);
+
+      // Stage 3: remove card from queue (cloud drifts away in SkyScene)
+      const hideTimerId = window.setTimeout(() => {
+        setTickStage((prev) => {
+          const next = { ...prev };
+          delete next[item.key];
+          return next;
+        });
+        setOptimisticDoneKeys((prev) => ({ ...prev, [item.key]: true }));
+      }, 600);
+
+      // Wait 5 seconds before saving (paused while Undo bar is hovered or focused)
+      const entry = {
+        item,
+        remainingMs: 5000,
+        intervalId: 0,
+        stageTimerId,
+        hideTimerId,
+        committed: false,
+      };
+      entry.intervalId = window.setInterval(() => {
+        if (undoPausedRef.current) return;
+        entry.remainingMs -= 100;
+        if (entry.remainingMs <= 0 && !entry.committed) {
+          entry.committed = true;
+          window.clearInterval(entry.intervalId);
+          pendingCommitsRef.current.delete(item.key);
+          setActiveUndo((curr) => (curr?.key === item.key ? null : curr));
+          void commitTickToServer(item, false);
+        }
+      }, 100);
+
+      pendingCommitsRef.current.set(item.key, entry);
+      setActiveUndo({ key: item.key, title: item.title, kind: item.kind });
+      return;
+    }
+
+    // Classic fallback when tickUndo flag is false
     setTickingKeys((prev) => ({ ...prev, [item.key]: true }));
     if (item.kind === "custom") {
       await fetch("/api/custom-alerts", {
@@ -1208,23 +1436,33 @@ function DashboardV2Inner({
           ) : (
             displayedQueueItems.map((item) => {
               const isTicking = Boolean(tickingKeys[item.key]);
+              const v2Stage = fTickUndo ? tickStage[item.key] : undefined;
+              const isV2Filling = v2Stage === "filling";
+              const isV2Sliding = v2Stage === "sliding";
+              const isAnyTick = isTicking || Boolean(v2Stage);
+
               return (
                 <div
                   key={item.key}
                   className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-all ${
-                    isTicking
+                    isV2Sliding
+                      ? "v2-tick-card-sliding"
+                      : isV2Filling
+                      ? "v2-tick-card-filling"
+                      : isTicking
                       ? "animate-tick-away border-emerald-400 bg-emerald-50"
+                      : fCalm
+                      ? "bg-white border-[#d5deea] hover:border-[#1d5be0]"
                       : "bg-white border-slate-200 hover:border-blue-300"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <button
                       type="button"
+                      disabled={isAnyTick}
                       onClick={() => handlePocketTick(item)}
-                      className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition cursor-pointer shrink-0 ${
-                        isTicking
-                          ? "bg-emerald-500 border-emerald-500 text-white scale-110"
-                          : "border-slate-300 hover:border-emerald-500 text-transparent hover:text-emerald-500"
+                      className={`min-w-[44px] min-h-[44px] -ml-1.5 flex items-center justify-center rounded-full cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                        isAnyTick ? "pointer-events-none" : ""
                       }`}
                       title={
                         fPlain
@@ -1241,27 +1479,63 @@ function DashboardV2Inner({
                           : `Mark Completed: ${item.title}`
                       }
                     >
-                      <Check className="w-4 h-4 stroke-[3]" />
+                      <span
+                        className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition ${
+                          isV2Filling || isV2Sliding
+                            ? "bg-white border-white text-[#1d5be0]"
+                            : isTicking
+                            ? "bg-emerald-500 border-emerald-500 text-white scale-110"
+                            : "border-slate-300 hover:border-[#1d5be0] text-transparent hover:text-[#1d5be0]"
+                        }`}
+                      >
+                        {isV2Filling || isV2Sliding ? (
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path
+                              className="v2-tick-path"
+                              d="M5 13l4 4L19 7"
+                            />
+                          </svg>
+                        ) : (
+                          <Check className="w-4 h-4 stroke-[3]" />
+                        )}
+                      </span>
                     </button>
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`text-xs sm:text-sm font-bold truncate ${
-                            isTicking
+                          className={`text-sm font-bold truncate ${
+                            isV2Filling || isV2Sliding
+                              ? "text-white"
+                              : isTicking
                               ? "line-through text-emerald-800"
-                              : "text-slate-900"
+                              : "text-[#10233f]"
                           }`}
                         >
                           {item.title}
                         </span>
-                        {item.isLatest && !isTicking && (
+                        {item.isLatest && !isAnyTick && !fCalm && (
                           <span className="px-1.5 py-0.5 rounded bg-blue-50 text-[#2563EB] border border-blue-200 text-[9px] font-extrabold uppercase">
                             Latest
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-500 truncate">
+                      <div
+                        className={`text-xs truncate ${
+                          isV2Filling || isV2Sliding
+                            ? "text-blue-100"
+                            : "text-[#4a5d7a]"
+                        }`}
+                      >
                         {item.subtitle}
                       </div>
                     </div>
@@ -1440,6 +1714,18 @@ function DashboardV2Inner({
           </div>
         </form>
       </div>
+
+      {fTickUndo && activeUndo && (
+        <V2UndoToast
+          title={activeUndo.title}
+          kind={activeUndo.kind}
+          onUndo={() => handleUndoTick(activeUndo.key)}
+          onDismiss={() => handleDismissUndo(activeUndo.key)}
+          onPauseChange={(paused) => {
+            undoPausedRef.current = paused;
+          }}
+        />
+      )}
 
       {showSkeleton && <V2SkeletonBlock className="sr-only" label="Loading dashboard" />}
 

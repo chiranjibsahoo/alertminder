@@ -106,7 +106,10 @@
   [data-ui="v2"] .v2-cloud,
   [data-ui="v2"] .v2-sun,
   [data-ui="v2"] .v2-rise,
-  [data-ui="v2"] .v2-skeleton {
+  [data-ui="v2"] .v2-skeleton,
+  [data-ui="v2"] .v2-tick-card-filling,
+  [data-ui="v2"] .v2-tick-card-sliding,
+  [data-ui="v2"] .v2-tick-path {
     transition: none;
     animation: none;
   }
@@ -280,4 +283,36 @@
   background-color: #f4f8fd;
   color: var(--v2-muted);
   border: 1px solid var(--v2-line);
+}
+
+/* Phase 2 Item 7: Tick with Undo (fill blue -> draw tick -> slide away) */
+[data-ui="v2"] .v2-tick-card-filling {
+  background-color: var(--v2-accent) !important;
+  border-color: var(--v2-accent) !important;
+  color: var(--v2-on-accent) !important;
+  transition: transform 0.24s ease-out, opacity 0.24s ease-out;
+}
+
+[data-ui="v2"] .v2-tick-card-sliding {
+  background-color: var(--v2-accent) !important;
+  border-color: var(--v2-accent) !important;
+  color: var(--v2-on-accent) !important;
+  transform: translateX(36px);
+  opacity: 0;
+  transition: transform 0.32s ease-out, opacity 0.32s ease-out;
+}
+
+[data-ui="v2"] .v2-tick-path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 0;
+  animation: v2-draw-tick 0.24s ease-out both;
+}
+
+@keyframes v2-draw-tick {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }

@@ -22,7 +22,7 @@ export const V2_FEATURES = {
   cardMotion: true, // 9
   // Phase 3: daily use
   smartAdd: true, // 11
-  billCalendar: false, // 12
+  billCalendar: true, // 12
   moneyView: false, // 13
   lateSnooze: false, // 14
   repeatReminders: false, // 21

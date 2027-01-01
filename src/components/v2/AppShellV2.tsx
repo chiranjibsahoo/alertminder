@@ -54,8 +54,10 @@ export function AppShellV2({ children }: { children: React.ReactNode }) {
   const fPlain = useV2("plainLabels");
   const fIconSidebar = useV2("iconSidebar");
   const fCalm = useV2("frostedCards");
+  const fBillCalendar = useV2("billCalendar");
+  const fMoneyView = useV2("moneyView");
 
-  if (!fPlain && !fIconSidebar && !fCalm) {
+  if (!fPlain && !fIconSidebar && !fCalm && !fBillCalendar && !fMoneyView) {
     return <AppShell>{children}</AppShell>;
   }
 
@@ -64,6 +66,8 @@ export function AppShellV2({ children }: { children: React.ReactNode }) {
       fPlain={fPlain}
       fIconSidebar={fIconSidebar}
       fCalm={fCalm}
+      fBillCalendar={fBillCalendar}
+      fMoneyView={fMoneyView}
     >
       {children}
     </AppShellV2Inner>
@@ -75,11 +79,15 @@ function AppShellV2Inner({
   fPlain,
   fIconSidebar,
   fCalm,
+  fBillCalendar,
+  fMoneyView,
 }: {
   children: React.ReactNode;
   fPlain: boolean;
   fIconSidebar: boolean;
   fCalm: boolean;
+  fBillCalendar: boolean;
+  fMoneyView: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -267,6 +275,26 @@ function AppShellV2Inner({
                   active: pathname.startsWith("/alerts"),
                   icon: BellPlus,
                 },
+                ...(fBillCalendar
+                  ? [
+                      {
+                        href: "/calendar",
+                        label: "Bill Calendar",
+                        active: pathname.startsWith("/calendar"),
+                        icon: Calendar,
+                      },
+                    ]
+                  : []),
+                ...(fMoneyView
+                  ? [
+                      {
+                        href: "/money",
+                        label: "Money View",
+                        active: pathname.startsWith("/money"),
+                        icon: Calculator,
+                      },
+                    ]
+                  : []),
               ].map((item) => {
                 const Icon = item.icon;
                 return (
@@ -916,6 +944,31 @@ function AppShellV2Inner({
               </span>
               <ChevronRight className="w-4 h-4" />
             </Link>
+
+            {(fBillCalendar || fMoneyView) && (
+              <div className="grid grid-cols-2 gap-2">
+                {fBillCalendar && (
+                  <Link
+                    href="/calendar"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-950 text-sm font-bold"
+                  >
+                    <Calendar className="w-4 h-4 text-[#2563EB]" />
+                    <span>Calendar</span>
+                  </Link>
+                )}
+                {fMoneyView && (
+                  <Link
+                    href="/money"
+                    onClick={() => setMoreOpen(false)}
+                    className="flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-sm font-bold"
+                  >
+                    <Calculator className="w-4 h-4 text-emerald-700" />
+                    <span>Money View</span>
+                  </Link>
+                )}
+              </div>
+            )}
 
             <Link
               href="/ui/settings"

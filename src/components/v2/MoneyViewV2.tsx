@@ -13,6 +13,9 @@ import {
 } from "lucide-react";
 import { V2ErrorState, V2RecordsSkeleton } from "@/components/v2/V2LoadStates";
 import { CategoryPillV2 } from "@/components/v2/CategoryPillV2";
+import { OnTimeRecordCard } from "@/components/v2/OnTimeRecordCard";
+import { SubscriptionsBudgetsCard } from "@/components/v2/SubscriptionsBudgetsCard";
+import { useV2 } from "@/components/v2/UiProvider";
 import { formatMoneyINR, formatShortDate } from "@/lib/v2/dates";
 import type { Reminder, ReminderCategory } from "@/lib/types";
 import type { V2Payment } from "@/lib/v2/store";
@@ -157,6 +160,8 @@ export function MoneyViewV2({
 }: {
   initialReminders?: Reminder[] | null;
 }) {
+  const fOnTimeRecord = useV2("onTimeRecord");
+  const fSubscriptions = useV2("subscriptions");
   const [reminders, setReminders] = useState<Reminder[]>(() =>
     initialReminders ? initialReminders : []
   );
@@ -313,6 +318,14 @@ export function MoneyViewV2({
         color: SLICE_COLORS[idx % SLICE_COLORS.length],
       }));
   }, [openBillsForMonth, payments]);
+
+  const monthlyCategorySpend = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const row of categoryBreakdown) {
+      out[row.label] = row.total;
+    }
+    return out;
+  }, [categoryBreakdown]);
 
   return (
     <div className="space-y-5">
@@ -603,6 +616,17 @@ export function MoneyViewV2({
               )}
             </div>
           </div>
+
+          {/* Phase 4 Item 16: On-Time Record Year Grid */}
+          {fOnTimeRecord && <OnTimeRecordCard />}
+
+          {/* Phase 4 Item 17: Subscriptions & Category Budgets */}
+          {fSubscriptions && (
+            <SubscriptionsBudgetsCard
+              reminders={reminders}
+              monthlyCategorySpend={monthlyCategorySpend}
+            />
+          )}
         </>
       )}
     </div>

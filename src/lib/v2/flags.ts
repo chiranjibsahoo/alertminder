@@ -33,7 +33,7 @@ export const V2_FEATURES = {
   pageTurn: true, // 10
   journey: false, // 15
   onTimeRecord: true, // 16
-  subscriptions: false, // 17
+  subscriptions: true, // 17
   pinnedNotes: true, // 18
   monthlyReview: true, // 19
   focusTimer: true, // 20

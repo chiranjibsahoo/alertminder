@@ -1452,7 +1452,7 @@ function DashboardV2Inner({
                     cy="21"
                     r="18.6"
                     fill="transparent"
-                    stroke="#cbd5e1"
+                    stroke="var(--v2-chart-border, #94a3b8)"
                     strokeWidth="0.6"
                   />
                   <circle
@@ -1460,7 +1460,7 @@ function DashboardV2Inner({
                     cy="21"
                     r="15.9155"
                     fill="transparent"
-                    stroke="#dbeafe"
+                    stroke="var(--v2-chart-track, #dbeafe)"
                     strokeWidth="4.8"
                   />
                   <circle
@@ -1480,7 +1480,7 @@ function DashboardV2Inner({
                     cy="21"
                     r="13.2"
                     fill="transparent"
-                    stroke="#cbd5e1"
+                    stroke="var(--v2-chart-border, #94a3b8)"
                     strokeWidth="0.5"
                   />
                 </svg>

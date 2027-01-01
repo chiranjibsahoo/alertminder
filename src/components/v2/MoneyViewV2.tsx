@@ -58,13 +58,13 @@ export function BorderedCategoryDonut({
     <div className="v2-chart-well p-4 flex flex-col sm:flex-row items-center gap-5">
       <div className="relative w-40 h-40 shrink-0">
         <svg viewBox="0 0 42 42" className="w-full h-full">
-          {/* Outer & inner crisp chart border rings */}
+          {/* Outer & inner crisp chart border rings (theme-aware via CSS variables) */}
           <circle
             cx="21"
             cy="21"
             r="19.1"
-            fill="#ffffff"
-            stroke="#cbd5e1"
+            fill="var(--v2-chart-surface, #ffffff)"
+            stroke="var(--v2-chart-border, #94a3b8)"
             strokeWidth="0.7"
           />
           <circle
@@ -72,7 +72,7 @@ export function BorderedCategoryDonut({
             cy="21"
             r={radius}
             fill="transparent"
-            stroke="#e2e8f0"
+            stroke="var(--v2-chart-track, #e2e8f0)"
             strokeWidth="5.4"
           />
           {total > 0 &&
@@ -96,8 +96,8 @@ export function BorderedCategoryDonut({
             cx="21"
             cy="21"
             r="12.7"
-            fill="#ffffff"
-            stroke="#cbd5e1"
+            fill="var(--v2-chart-surface, #ffffff)"
+            stroke="var(--v2-chart-border, #94a3b8)"
             strokeWidth="0.6"
           />
         </svg>

@@ -1,9 +1,10 @@
 [data-ui="v2"] {
-  --v2-bg: #f4f8fd;
+  --v2-bg: #eef3fa;
   --v2-card: #ffffff;
   --v2-ink: #10233f;
   --v2-muted: #4a5d7a;
-  --v2-line: #d5deea;
+  --v2-line: #94a3b8;
+  --v2-line-soft: #cbd5e1;
   --v2-accent: #1d5be0;
   --v2-on-accent: #ffffff;
   --v2-late: #b3261e;
@@ -183,15 +184,17 @@
 /* Phase 2: SkyScene frosted readable cards (high contrast across all 4 periods) */
 [data-ui="v2"] .v2-sky {
   min-height: 210px;
+  border: 2px solid var(--v2-line);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
 }
 
 [data-ui="v2"] .v2-sky-card {
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(100, 116, 139, 0.55);
   color: var(--sky-ink);
-  box-shadow: 0 4px 20px rgba(16, 35, 63, 0.08);
+  box-shadow: 0 4px 18px rgba(16, 35, 63, 0.1);
 }
 
 [data-ui="v2"] .v2-sky[data-period="night"] .v2-sky-card {
@@ -213,76 +216,116 @@
   color: #d6e4ff;
 }
 
-/* Phase 2 Item 3: Calm cards, single accent, semantic-only status colours */
+/* Phase 2 Item 3: Calm cards with crisp Classic-strength visible borders */
 [data-ui="v2"] .v2-calm-surface {
   background-color: var(--v2-bg);
   color: var(--v2-ink);
 }
 
+[data-ui="v2"] .v2-calm-surface aside {
+  border-right: 2px solid var(--v2-line) !important;
+}
+
+[data-ui="v2"] .v2-calm-surface header {
+  border-bottom: 2px solid var(--v2-line) !important;
+}
+
+[data-ui="v2"] .v2-calm-surface nav[aria-label="Mobile navigation"] {
+  border-top: 2px solid var(--v2-line) !important;
+}
+
 [data-ui="v2"] .v2-card {
   background: var(--v2-card);
-  border: 1px solid var(--v2-line);
+  border: 2px solid var(--v2-line);
   border-radius: 18px;
-  box-shadow: 0 2px 10px rgba(16, 35, 63, 0.05);
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.07),
+    0 8px 22px -8px rgba(29, 91, 224, 0.1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-ui="v2"] .v2-card:hover {
+  border-color: #64748b;
+}
+
+/* Crisp visible borders on inner boxes, tiles, queue items & section dividers */
+[data-ui="v2"] .v2-calm-surface [class*="border-[#d5deea]"],
+[data-ui="v2"] .v2-calm-surface [class*="border-[#e6edf6]"] {
+  border-color: var(--v2-line) !important;
+  border-width: 1.5px;
+}
+
+[data-ui="v2"] .v2-calm-surface .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--v2-line-soft) !important;
+  border-top-width: 1.5px;
 }
 
 [data-ui="v2"] .v2-calm-surface table {
-  border: 1px solid var(--v2-line);
+  border: 1.5px solid var(--v2-line);
   border-collapse: collapse;
 }
 
 [data-ui="v2"] .v2-calm-surface table thead tr {
-  background: #f4f8fd !important;
-  border-bottom: 1px solid var(--v2-line) !important;
+  background: linear-gradient(90deg, #e2ecfb 0%, #dbeafe 55%, #e2ecfb 100%) !important;
+  border-bottom: 2px solid #64748b !important;
 }
 
 [data-ui="v2"] .v2-calm-surface table thead th {
-  color: var(--v2-muted) !important;
-  border-right: 1px solid #e6edf6 !important;
+  color: var(--v2-ink) !important;
+  border-right: 1.5px solid var(--v2-line) !important;
   font-size: 12px;
+  font-weight: 800 !important;
   letter-spacing: 0.02em;
 }
 
+[data-ui="v2"] .v2-calm-surface table thead th:last-child {
+  border-right: none !important;
+}
+
 [data-ui="v2"] .v2-calm-surface table tbody tr {
-  border-bottom: 1px solid #e6edf6 !important;
+  border-bottom: 1.5px solid var(--v2-line) !important;
   background-color: var(--v2-card);
 }
 
 [data-ui="v2"] .v2-calm-surface table tbody tr:nth-child(even) {
-  background-color: #fafcff;
+  background-color: #f1f5f9;
 }
 
 [data-ui="v2"] .v2-calm-surface table tbody tr:hover {
-  background-color: #eef4fc !important;
+  background-color: #dbeafe !important;
 }
 
 [data-ui="v2"] .v2-calm-surface table tbody td {
-  border-right: 1px solid #edf2f8 !important;
+  border-right: 1.5px solid var(--v2-line-soft) !important;
+}
+
+[data-ui="v2"] .v2-calm-surface table tbody td:last-child {
+  border-right: none !important;
 }
 
 /* Semantic status badges: colour + text label */
 [data-ui="v2"] .v2-status-late {
   background-color: #fdecea;
   color: var(--v2-late);
-  border: 1px solid #f5c2be;
+  border: 1.5px solid #e59690;
 }
 
 [data-ui="v2"] .v2-status-soon {
   background-color: #fff6e5;
   color: var(--v2-soon);
-  border: 1px solid #f2d49b;
+  border: 1.5px solid #e6b863;
 }
 
 [data-ui="v2"] .v2-status-paid {
   background-color: #e8f5ee;
   color: var(--v2-paid);
-  border: 1px solid #b8e0c9;
+  border: 1.5px solid #7fc79e;
 }
 
 [data-ui="v2"] .v2-status-neutral {
   background-color: #f4f8fd;
   color: var(--v2-muted);
-  border: 1px solid var(--v2-line);
+  border: 1.5px solid var(--v2-line);
 }
 
 /* Phase 2 Item 7: Tick with Undo (fill blue -> draw tick -> slide away) */

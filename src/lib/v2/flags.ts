@@ -40,7 +40,7 @@ export const V2_FEATURES = {
   upiPay: false, // 22
   recordFiles: false, // 25
   commandSearch: false, // 26
-  languages: false, // 27
+  languages: true, // 27
   // Phase 5: needs a decision first
   whatsapp: false, // 23
   familySharing: false, // 24

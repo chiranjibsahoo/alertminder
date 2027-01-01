@@ -36,7 +36,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { GlobalFooter } from "@/components/GlobalFooter";
 import { GoogleCalendarConnectModal } from "@/components/GoogleCalendarConnectModal";
-import { useV2 } from "@/components/v2/UiProvider";
+import { useV2, useV2Prefs } from "@/components/v2/UiProvider";
 
 const DAILY_TOOLS_SUBMENU = [
   { id: "pincode", label: "Pincode Directory", icon: MapPin, color: "text-sky-600" },
@@ -93,6 +93,7 @@ function AppShellV2Inner({
   const searchParams = useSearchParams();
   const router = useRouter();
 
+  const { t } = useV2Prefs();
   const [moreOpen, setMoreOpen] = useState(false);
   const [gcalModalOpen, setGcalModalOpen] = useState(false);
   const [desktopToolsOpen, setDesktopToolsOpen] = useState(false);
@@ -249,7 +250,7 @@ function AppShellV2Inner({
               />
               {sidebarExpanded && (
                 <span className="text-xs font-semibold text-[#10233f] truncate">
-                  Synced
+                  {t("nav.synced")}
                 </span>
               )}
             </div>
@@ -259,19 +260,19 @@ function AppShellV2Inner({
               {[
                 {
                   href: "/",
-                  label: "Today's Dashboard",
+                  label: t("nav.dashboard"),
                   active: pathname === "/",
                   icon: LayoutDashboard,
                 },
                 {
                   href: "/records",
-                  label: "Policies, Cards & Bills",
+                  label: t("nav.records"),
                   active: pathname.startsWith("/records"),
                   icon: BookOpen,
                 },
                 {
                   href: "/alerts",
-                  label: alertsNavLabel,
+                  label: fPlain ? t("nav.alerts") : alertsNavLabel,
                   active: pathname.startsWith("/alerts"),
                   icon: BellPlus,
                 },
@@ -279,7 +280,7 @@ function AppShellV2Inner({
                   ? [
                       {
                         href: "/calendar",
-                        label: "Bill Calendar",
+                        label: t("nav.calendar"),
                         active: pathname.startsWith("/calendar"),
                         icon: Calendar,
                       },
@@ -289,7 +290,7 @@ function AppShellV2Inner({
                   ? [
                       {
                         href: "/money",
-                        label: "Money View",
+                        label: t("nav.money"),
                         active: pathname.startsWith("/money"),
                         icon: Calculator,
                       },
@@ -339,7 +340,7 @@ function AppShellV2Inner({
                   >
                     <span className="flex items-center gap-3 truncate">
                       <Wrench className="w-5 h-5 shrink-0" />
-                      <span className="truncate">Daily Tools</span>
+                      <span className="truncate">{t("nav.tools")}</span>
                     </span>
                     {desktopToolsOpen ? (
                       <ChevronDown className="w-4 h-4 shrink-0" />
@@ -403,7 +404,7 @@ function AppShellV2Inner({
               >
                 <Settings className="w-5 h-5 shrink-0" />
                 {sidebarExpanded && (
-                  <span className="truncate">Settings &amp; Help</span>
+                  <span className="truncate">{t("nav.settings")}</span>
                 )}
               </Link>
 

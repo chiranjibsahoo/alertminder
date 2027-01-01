@@ -57,9 +57,9 @@ import {
 } from "@/lib/v2/dates";
 import {
   DEFAULT_WIDGET_ORDER,
-  type V2Snooze,
   type V2WidgetId,
-} from "@/lib/v2/store";
+} from "@/lib/v2/phase4-helpers";
+import type { V2Snooze } from "@/lib/v2/store";
 import { validateCustomAlertForm } from "@/lib/validation";
 import type {
   CustomAlert,

@@ -12,7 +12,10 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { V2Modal } from "@/components/v2/V2Modal";
-import { DEFAULT_WIDGET_ORDER, type V2WidgetId } from "@/lib/v2/store";
+import {
+  DEFAULT_WIDGET_ORDER,
+  type V2WidgetId,
+} from "@/lib/v2/phase4-helpers";
 
 const WIDGET_LABELS: Record<V2WidgetId, { title: string; desc: string }> = {
   today_queue: {

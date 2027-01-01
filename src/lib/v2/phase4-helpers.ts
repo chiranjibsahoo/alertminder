@@ -1,5 +1,24 @@
 export const MAX_RECORD_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 
+export type V2WidgetId =
+  | "today_queue"
+  | "week_strip"
+  | "summary_cards"
+  | "monthly_review"
+  | "pinned_notes"
+  | "focus_timer"
+  | "quick_alert";
+
+export const DEFAULT_WIDGET_ORDER: V2WidgetId[] = [
+  "today_queue",
+  "week_strip",
+  "summary_cards",
+  "monthly_review",
+  "pinned_notes",
+  "focus_timer",
+  "quick_alert",
+];
+
 export type AllowedRecordMime = "application/pdf" | "image/jpeg" | "image/png";
 
 /**

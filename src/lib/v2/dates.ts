@@ -129,3 +129,15 @@ export function getDefaultLocalDateTimeInput(offsetMs = 3600 * 1000): string {
     d.getDate()
   )}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/**
+ * Phase 3 Item 14: Clear relative labels ("4 days late", "Due today", "In 5 days").
+ */
+export function formatRelativeDueLabel(diffDays: number): string {
+  if (diffDays < 0) {
+    const abs = Math.abs(diffDays);
+    return `${abs} ${abs === 1 ? "day" : "days"} late`;
+  }
+  if (diffDays === 0) return "Due today";
+  return `In ${diffDays} ${diffDays === 1 ? "day" : "days"}`;
+}

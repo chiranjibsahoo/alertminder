@@ -31,7 +31,11 @@ import {
   V2ErrorState,
   V2RecordsSkeleton,
 } from "@/components/v2/V2LoadStates";
-import { formatMoneyINR, formatShortDate } from "@/lib/v2/dates";
+import {
+  formatMoneyINR,
+  formatRelativeDueLabel,
+  formatShortDate,
+} from "@/lib/v2/dates";
 import {
   CATEGORY_SUBTYPES,
   extractFieldsFromText,
@@ -106,8 +110,19 @@ export function RecordsV2(props: RecordsV2Props) {
   const fPlain = useV2("plainLabels");
   const fCalm = useV2("frostedCards");
   const fMotion = useV2("cardMotion");
+  const fLateSnooze = useV2("lateSnooze");
+  const fRepeatReminders = useV2("repeatReminders");
 
-  if (!fLoading && !fShortDates && !fOverlay && !fPlain && !fCalm && !fMotion) {
+  if (
+    !fLoading &&
+    !fShortDates &&
+    !fOverlay &&
+    !fPlain &&
+    !fCalm &&
+    !fMotion &&
+    !fLateSnooze &&
+    !fRepeatReminders
+  ) {
     return <RecordsClassic />;
   }
 
@@ -120,6 +135,8 @@ export function RecordsV2(props: RecordsV2Props) {
       fPlain={fPlain}
       fCalm={fCalm}
       fMotion={fMotion}
+      fLateSnooze={fLateSnooze}
+      fRepeatReminders={fRepeatReminders}
     />
   );
 }
@@ -132,6 +149,8 @@ function RecordsV2Inner({
   fPlain,
   fCalm,
   fMotion,
+  fLateSnooze,
+  fRepeatReminders,
 }: RecordsV2Props & {
   fLoading: boolean;
   fShortDates: boolean;
@@ -139,6 +158,8 @@ function RecordsV2Inner({
   fPlain: boolean;
   fCalm: boolean;
   fMotion: boolean;
+  fLateSnooze: boolean;
+  fRepeatReminders: boolean;
 }) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialReminders !== null;
@@ -963,7 +984,9 @@ function RecordsV2Inner({
                                     : "bg-rose-50 text-rose-700 text-[10px]"
                                 }`}
                               >
-                                Overdue {Math.abs(diff)}d
+                                {fLateSnooze
+                                  ? formatRelativeDueLabel(diff)
+                                  : `Overdue ${Math.abs(diff)}d`}
                               </span>
                             ) : diff === 0 ? (
                               <span
@@ -983,11 +1006,15 @@ function RecordsV2Inner({
                                     : "bg-amber-50 text-amber-800 text-[10px]"
                                 }`}
                               >
-                                In {diff} days
+                                {fLateSnooze
+                                  ? formatRelativeDueLabel(diff)
+                                  : `In ${diff} days`}
                               </span>
                             ) : (
                               <span className="text-xs text-[#4a5d7a]">
-                                In {diff}d
+                                {fLateSnooze
+                                  ? formatRelativeDueLabel(diff)
+                                  : `In ${diff}d`}
                               </span>
                             )}
                           </td>

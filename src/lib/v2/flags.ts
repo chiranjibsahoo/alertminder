@@ -24,7 +24,7 @@ export const V2_FEATURES = {
   smartAdd: true, // 11
   billCalendar: true, // 12
   moneyView: true, // 13
-  lateSnooze: false, // 14
+  lateSnooze: true, // 14
   repeatReminders: false, // 21
   backupExport: false, // 28
   // Phase 4: extras

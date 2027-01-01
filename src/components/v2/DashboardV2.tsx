@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AlarmClock,
   ArrowRight,
   BarChart3,
   BookOpen,
@@ -28,6 +29,7 @@ import { BorderedCategoryDonut } from "@/components/v2/MoneyViewV2";
 import { CountUpNumber } from "@/components/v2/CountUpNumber";
 import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
 import { SmartAddBox } from "@/components/v2/SmartAddBox";
+import { SnoozeModalV2 } from "@/components/v2/SnoozeModalV2";
 import { V2UndoToast } from "@/components/v2/V2UndoToast";
 import { WeekStrip } from "@/components/v2/WeekStrip";
 import { useV2 } from "@/components/v2/UiProvider";
@@ -40,12 +42,15 @@ import {
 } from "@/components/v2/V2LoadStates";
 import {
   formatMoneyINR,
+  formatRelativeDueLabel,
   formatShortDate,
+  formatStoredDateTime,
   formatStoredTime,
   getDefaultLocalDateTimeInput,
   isSameLocalDay,
   toLocalYmd,
 } from "@/lib/v2/dates";
+import type { V2Snooze } from "@/lib/v2/store";
 import { validateCustomAlertForm } from "@/lib/validation";
 import type {
   CustomAlert,
@@ -87,6 +92,7 @@ interface UnifiedTodayItem {
   title: string;
   subtitle: string;
   timeLabel: string;
+  dueDateYmd?: string;
   isLatest: boolean;
   autoArrived: boolean;
 }
@@ -142,6 +148,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fMotion={fMotion}
       fSmartAdd={fSmartAdd}
       fMoneyView={fMoneyView}
+      fLateSnooze={fLateSnooze}
     />
   );
 }
@@ -163,6 +170,7 @@ function DashboardV2Inner({
   fMotion,
   fSmartAdd,
   fMoneyView,
+  fLateSnooze,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -177,6 +185,7 @@ function DashboardV2Inner({
   fMotion: boolean;
   fSmartAdd: boolean;
   fMoneyView: boolean;
+  fLateSnooze: boolean;
 }) {
   const {
     user,
@@ -232,6 +241,11 @@ function DashboardV2Inner({
   >({});
   const [showClearedToday, setShowClearedToday] = useState(false);
   const [selectedDayYmd, setSelectedDayYmd] = useState<string | null>(null);
+  const [snoozes, setSnoozes] = useState<V2Snooze[]>([]);
+  const [showSnoozedList, setShowSnoozedList] = useState(false);
+  const [snoozeTarget, setSnoozeTarget] = useState<UnifiedTodayItem | null>(
+    null
+  );
   const [logModalTarget, setLogModalTarget] = useState<{
     id: string;
     title: string;
@@ -305,6 +319,36 @@ function DashboardV2Inner({
       active = false;
     };
   }, [fLoading]);
+
+  // Load active V2 snoozes (Phase 3 Item 14)
+  const fetchSnoozes = useCallback(async () => {
+    if (!fLateSnooze) return;
+    try {
+      const res = await fetch("/api/v2/snoozes", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setSnoozes(data.snoozes || []);
+      }
+    } catch {
+      // ignore non-fatal snooze read error
+    }
+  }, [fLateSnooze]);
+
+  useEffect(() => {
+    void fetchSnoozes();
+  }, [fetchSnoozes]);
+
+  const activeSnoozeMap = useMemo(() => {
+    const map = new Map<string, V2Snooze>();
+    const nowMs = Date.now();
+    for (const s of snoozes) {
+      if (new Date(s.snooze_until).getTime() > nowMs) {
+        const key = `${s.item_kind === "alert" ? "custom" : "bill"}:${s.item_id}`;
+        map.set(key, s);
+      }
+    }
+    return map;
+  }, [snoozes]);
 
   // Auto-Tick Watcher (disabled under V2 tickUndo so items never disappear without Undo)
   useEffect(() => {
@@ -421,7 +465,12 @@ function DashboardV2Inner({
           subtitle: `${displayCategoryName(r.category)}${
             r.amount ? ` • ₹${Number(r.amount).toLocaleString("en-IN")}` : ""
           }`,
-          timeLabel: diff === 0 ? "Due Today" : `Overdue ${Math.abs(diff)}d`,
+          timeLabel: fLateSnooze
+            ? formatRelativeDueLabel(diff)
+            : diff === 0
+            ? "Due Today"
+            : `Overdue ${Math.abs(diff)}d`,
+          dueDateYmd: r.due_date,
           isLatest: incoming.length === 0,
           autoArrived: false,
         });
@@ -448,6 +497,7 @@ function DashboardV2Inner({
     optimisticDoneKeys,
     fAlertTime,
     fTickUndo,
+    fLateSnooze,
   ]);
 
   // Day-filtered list when user taps a day on the 7-day WeekStrip
@@ -488,12 +538,14 @@ function DashboardV2Inner({
         subtitle: `${displayCategoryName(r.category)}${
           r.amount ? ` • ${formatMoneyINR(r.amount)}` : ""
         }`,
-        timeLabel:
-          diff === 0
-            ? "Due Today"
-            : diff < 0
-            ? `Overdue ${Math.abs(diff)}d`
-            : `In ${diff}d`,
+        timeLabel: fLateSnooze
+          ? formatRelativeDueLabel(diff)
+          : diff === 0
+          ? "Due Today"
+          : diff < 0
+          ? `Overdue ${Math.abs(diff)}d`
+          : `In ${diff}d`,
+        dueDateYmd: r.due_date,
         isLatest: false,
         autoArrived: false,
       });
@@ -503,12 +555,58 @@ function DashboardV2Inner({
   }, [
     fWeekStrip,
     fTickUndo,
+    fLateSnooze,
     selectedDayYmd,
     todayIncoming,
     customAlerts,
     activeReminders,
     optimisticDoneKeys,
   ]);
+
+  const visibleQueueItems = useMemo(() => {
+    if (!fLateSnooze) return displayedQueueItems;
+    return displayedQueueItems.filter((item) => !activeSnoozeMap.has(item.key));
+  }, [fLateSnooze, displayedQueueItems, activeSnoozeMap]);
+
+  const snoozedQueueItems = useMemo(() => {
+    if (!fLateSnooze) return [];
+    return displayedQueueItems
+      .filter((item) => activeSnoozeMap.has(item.key))
+      .map((item) => ({ item, snooze: activeSnoozeMap.get(item.key)! }));
+  }, [fLateSnooze, displayedQueueItems, activeSnoozeMap]);
+
+  const handleSaveSnooze = async (
+    item: UnifiedTodayItem,
+    snoozeUntilIso: string
+  ) => {
+    const res = await fetch("/api/v2/snoozes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        item_kind: item.kind === "custom" ? "alert" : "bill",
+        item_id: item.id,
+        snooze_until: snoozeUntilIso,
+      }),
+    });
+    if (res.ok) {
+      await fetchSnoozes();
+      notify(`Snoozed "${item.title}" until ${formatStoredDateTime(snoozeUntilIso)}.`);
+    } else {
+      notify("Could not snooze item.", "error");
+    }
+  };
+
+  const handleUnsnooze = async (item: UnifiedTodayItem) => {
+    const kind = item.kind === "custom" ? "alert" : "bill";
+    const res = await fetch(
+      `/api/v2/snoozes?item_kind=${kind}&item_id=${encodeURIComponent(item.id)}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      await fetchSnoozes();
+      notify(`Restored "${item.title}" to your queue.`);
+    }
+  };
 
   const commitTickToServer = useCallback(
     async (item: UnifiedTodayItem, keepalive = false) => {
@@ -1511,7 +1609,7 @@ function DashboardV2Inner({
                 : "On Queue for Today"}
               {showSkeleton || showError
                 ? ""
-                : ` (${displayedQueueItems.length})`}
+                : ` (${visibleQueueItems.length})`}
             </h2>
           </div>
           <div className="flex items-center gap-3">
@@ -1548,13 +1646,15 @@ function DashboardV2Inner({
               message={loadError || "Could not load your alerts"}
               onRetry={fetchSyncedData}
             />
-          ) : displayedQueueItems.length === 0 ? (
+          ) : visibleQueueItems.length === 0 ? (
             <div className="py-6 px-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-emerald-950">
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-5 h-5 text-[#1b6e47] shrink-0" />
                 <div className="text-sm font-semibold">
                   {fWeekStrip && selectedDayYmd
                     ? `Nothing due on ${formatShortDate(selectedDayYmd)}.`
+                    : snoozedQueueItems.length > 0
+                    ? `All active items cleared (${snoozedQueueItems.length} snoozed below).`
                     : "All clear. Nothing left for today."}
                 </div>
               </div>
@@ -1566,7 +1666,7 @@ function DashboardV2Inner({
               </Link>
             </div>
           ) : (
-            displayedQueueItems.map((item, idx) => {
+            visibleQueueItems.map((item, idx) => {
               const isTicking = Boolean(tickingKeys[item.key]);
               const v2Stage = fTickUndo ? tickStage[item.key] : undefined;
               const isV2Filling = v2Stage === "filling";
@@ -1681,6 +1781,17 @@ function DashboardV2Inner({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    {fLateSnooze && !isAnyTick && (
+                      <button
+                        type="button"
+                        onClick={() => setSnoozeTarget(item)}
+                        className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-amber-50 text-slate-700 hover:text-amber-900 border border-slate-300 text-xs font-semibold cursor-pointer"
+                        title="Snooze alert"
+                      >
+                        <AlarmClock className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Snooze</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() =>
@@ -1706,11 +1817,12 @@ function DashboardV2Inner({
                           ? fCalm
                             ? "v2-status-paid"
                             : "bg-emerald-600 text-white"
-                          : item.timeLabel.includes("Overdue")
+                          : item.timeLabel.includes("Overdue") ||
+                            item.timeLabel.includes("late")
                           ? fCalm
                             ? "v2-status-late"
                             : "bg-rose-50 text-rose-700 border border-rose-200"
-                          : item.timeLabel === "Due Today"
+                          : item.timeLabel.toLowerCase() === "due today"
                           ? fCalm
                             ? "v2-status-soon"
                             : "bg-amber-50 text-amber-800 border border-amber-200"
@@ -1725,6 +1837,53 @@ function DashboardV2Inner({
                 </div>
               );
             })
+          )}
+
+          {!showSkeleton && !showError && snoozedQueueItems.length > 0 && (
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowSnoozedList((v) => !v)}
+                className="w-full py-2 px-3 rounded-xl bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200 text-xs font-bold text-amber-950 flex items-center justify-between cursor-pointer"
+              >
+                <span className="flex items-center gap-1.5">
+                  <AlarmClock className="w-3.5 h-3.5 text-amber-700" />
+                  <span>Snoozed ({snoozedQueueItems.length})</span>
+                </span>
+                {showSnoozedList ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </button>
+
+              {showSnoozedList && (
+                <div className="mt-2 space-y-1.5 pl-2">
+                  {snoozedQueueItems.map(({ item, snooze }) => (
+                    <div
+                      key={item.key}
+                      className="flex items-center justify-between gap-2 text-xs py-1.5 px-3 rounded-xl bg-white border border-slate-200"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          Snoozed until {formatStoredDateTime(snooze.snooze_until)}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleUnsnooze(item)}
+                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#2563EB] font-bold cursor-pointer shrink-0"
+                      >
+                        Unsnooze
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {!showSkeleton && !showError && todayCleared.length > 0 && (
@@ -1853,6 +2012,15 @@ function DashboardV2Inner({
           </div>
         </form>
       </div>
+
+      {fLateSnooze && snoozeTarget && (
+        <SnoozeModalV2
+          itemTitle={snoozeTarget.title}
+          dueDateYmd={snoozeTarget.dueDateYmd}
+          onConfirm={(iso) => handleSaveSnooze(snoozeTarget, iso)}
+          onClose={() => setSnoozeTarget(null)}
+        />
+      )}
 
       {fTickUndo && activeUndo && (
         <V2UndoToast

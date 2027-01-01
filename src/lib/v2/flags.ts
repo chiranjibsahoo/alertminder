@@ -28,7 +28,7 @@ export const V2_FEATURES = {
   repeatReminders: true, // 21
   backupExport: true, // 28
   // Phase 4: extras
-  themes: false, // 4
+  themes: true, // 4
   widgetLayout: false, // 5
   pageTurn: true, // 10
   journey: false, // 15

@@ -45,8 +45,18 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      {/* UI-V2 START */}
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=localStorage.getItem('am_v2_theme')||'light';var h=new Date().getHours();var t=m==='dark'||(m==='clock'&&(h>=19||h<6))?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`,
+          }}
+        />
+      </head>
+      {/* UI-V2 END */}
       <body className="min-h-full text-slate-900">
         <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
           {/* UI-V2 START */}

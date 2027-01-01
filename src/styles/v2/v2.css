@@ -109,6 +109,57 @@ html[data-theme="dark"] [data-ui="v2"] .bg-emerald-50 {
   background-color: #122c26 !important;
 }
 
+/* Override light pastel gradients in Dark Mode so headings and KPI figures stay crisp (>= 7:1 contrast) */
+html[data-theme="dark"] [data-ui="v2"] [class*="from-blue-50"],
+html[data-theme="dark"] [data-ui="v2"] [class*="from-indigo-50"],
+html[data-theme="dark"] [data-ui="v2"] [class*="from-[#eff6ff]"] {
+  background-image: linear-gradient(135deg, #172742 0%, #1b2f52 100%) !important;
+  background-color: #172742 !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] [class*="from-amber-50"] {
+  background-image: linear-gradient(135deg, #2d2314 0%, #3a2b15 100%) !important;
+  background-color: #2d2314 !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] [class*="from-emerald-50"] {
+  background-image: linear-gradient(135deg, #112b24 0%, #14362d 100%) !important;
+  background-color: #112b24 !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] [class*="from-rose-50"] {
+  background-image: linear-gradient(135deg, #351821 0%, #431d29 100%) !important;
+  background-color: #351821 !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] [class*="from-white"] {
+  background-image: linear-gradient(135deg, #142034 0%, #192943 100%) !important;
+  background-color: #142034 !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] [class*="bg-indigo-100"],
+html[data-theme="dark"] [data-ui="v2"] [class*="bg-slate-100/65"] {
+  background-color: #101b2e !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] .text-amber-800,
+html[data-theme="dark"] [data-ui="v2"] .text-amber-900,
+html[data-theme="dark"] [data-ui="v2"] .text-amber-700 {
+  color: #fbd082 !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] .text-emerald-800,
+html[data-theme="dark"] [data-ui="v2"] .text-emerald-900,
+html[data-theme="dark"] [data-ui="v2"] .text-emerald-700 {
+  color: #8be0b4 !important;
+}
+
+html[data-theme="dark"] [data-ui="v2"] .text-rose-800,
+html[data-theme="dark"] [data-ui="v2"] .text-rose-900,
+html[data-theme="dark"] [data-ui="v2"] .text-rose-700 {
+  color: #ffb3ad !important;
+}
+
 html[data-theme="dark"] [data-ui="v2"] .text-slate-900,
 html[data-theme="dark"] [data-ui="v2"] .text-slate-800,
 html[data-theme="dark"] [data-ui="v2"] .text-\[\#10233f\],

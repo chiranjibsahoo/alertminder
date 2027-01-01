@@ -226,7 +226,11 @@ export function CommandSearchModal({
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return allItems.slice(0, 14);
+    if (!q) {
+      const topRecs = allItems.filter((i) => i.group === "Records & Bills").slice(0, 4);
+      const topAlerts = allItems.filter((i) => i.group === "Quick Alerts").slice(0, 3);
+      return [...topRecs, ...topAlerts, ...STATIC_PAGES, ...STATIC_TOOLS.slice(0, 4)];
+    }
     return allItems
       .filter(
         (item) =>

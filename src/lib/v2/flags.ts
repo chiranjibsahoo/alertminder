@@ -31,7 +31,7 @@ export const V2_FEATURES = {
   themes: true, // 4
   widgetLayout: true, // 5
   pageTurn: true, // 10
-  journey: false, // 15
+  journey: true, // 15
   onTimeRecord: true, // 16
   subscriptions: true, // 17
   pinnedNotes: true, // 18

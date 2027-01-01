@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { GoogleCalendarConnectModal } from "@/components/GoogleCalendarConnectModal";
+import { BackupExportCard } from "@/components/v2/BackupExportCard";
+import { useV2 } from "@/components/v2/UiProvider";
 import { formatShortDate } from "@/lib/v2/dates";
 
 export default function V2SettingsAndHelpPage() {
@@ -31,6 +33,7 @@ export default function V2SettingsAndHelpPage() {
     notify,
   } = useAuth();
   const [gcalModalOpen, setGcalModalOpen] = useState(false);
+  const fBackupExport = useV2("backupExport");
 
   const isProActive = Boolean(
     user && (!quota?.is_free || user.plan_status === "pro")
@@ -215,6 +218,9 @@ export default function V2SettingsAndHelpPage() {
           </div>
         </section>
       )}
+
+      {/* Backup & Export (Phase 3 Item 28) */}
+      {user && fBackupExport && <BackupExportCard />}
 
       {/* Help: How Sync & Auto-Fill Works (moved from Dashboard card per F7) */}
       <section className="v2-card rounded-[20px] p-5 space-y-4 bg-white border border-[#d5deea]">

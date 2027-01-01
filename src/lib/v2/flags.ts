@@ -26,7 +26,7 @@ export const V2_FEATURES = {
   moneyView: true, // 13
   lateSnooze: true, // 14
   repeatReminders: true, // 21
-  backupExport: false, // 28
+  backupExport: true, // 28
   // Phase 4: extras
   themes: false, // 4
   widgetLayout: false, // 5

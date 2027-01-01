@@ -25,7 +25,7 @@ export const V2_FEATURES = {
   billCalendar: true, // 12
   moneyView: true, // 13
   lateSnooze: true, // 14
-  repeatReminders: false, // 21
+  repeatReminders: true, // 21
   backupExport: false, // 28
   // Phase 4: extras
   themes: false, // 4

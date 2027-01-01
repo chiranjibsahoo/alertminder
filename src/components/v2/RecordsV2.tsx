@@ -48,6 +48,7 @@ import type {
   ReminderCategory,
   ReminderFrequency,
 } from "@/lib/types";
+import type { V2ReminderRule } from "@/lib/v2/store";
 
 export interface RecordsV2Props {
   initialReminders?: Reminder[] | null;
@@ -204,6 +205,16 @@ function RecordsV2Inner({
   const [syncGoogleCalendar, setSyncGoogleCalendar] = useState(true);
   const [notes, setNotes] = useState("");
 
+  // Phase 3 Item 21: V2 Repeat Reminder Rules (stored in v2_reminder_rules; Classic single lead time untouched)
+  const [v2RulesMap, setV2RulesMap] = useState<Record<string, V2ReminderRule>>(
+    {}
+  );
+  const [rule7d, setRule7d] = useState(true);
+  const [rule3d, setRule3d] = useState(true);
+  const [rule1d, setRule1d] = useState(true);
+  const [ruleDue, setRuleDue] = useState(true);
+  const [ruleDailyLate, setRuleDailyLate] = useState(false);
+
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [scanPerformed, setScanPerformed] = useState(false);
   const [autoFilledKeys, setAutoFilledKeys] = useState<ExtractableFieldKey[]>(
@@ -299,6 +310,25 @@ function RecordsV2Inner({
     };
   }, [fLoading]);
 
+  useEffect(() => {
+    if (!fRepeatReminders) return;
+    let active = true;
+    fetch("/api/v2/reminder-rules", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.rules) return;
+        const map: Record<string, V2ReminderRule> = {};
+        for (const r of data.rules as V2ReminderRule[]) {
+          map[r.reminder_id] = r;
+        }
+        setV2RulesMap(map);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [fRepeatReminders]);
+
   const activeReminders = useMemo(
     () => reminders.filter((r) => r.status === "active"),
     [reminders]
@@ -368,6 +398,11 @@ function RecordsV2Inner({
     setNotifyEmail(true);
     setNotifyPush(true);
     setSyncGoogleCalendar(true);
+    setRule7d(true);
+    setRule3d(true);
+    setRule1d(true);
+    setRuleDue(true);
+    setRuleDailyLate(false);
     setNotes("");
     setScanPerformed(false);
     setAutoFilledKeys([]);
@@ -406,6 +441,12 @@ function RecordsV2Inner({
     setNotifyEmail(item.notify_email);
     setNotifyPush(item.notify_push);
     setSyncGoogleCalendar(item.sync_google_calendar !== false);
+    const existingRule = v2RulesMap[item.id];
+    setRule7d(existingRule ? existingRule.remind_7d : true);
+    setRule3d(existingRule ? existingRule.remind_3d : true);
+    setRule1d(existingRule ? existingRule.remind_1d : true);
+    setRuleDue(existingRule ? existingRule.remind_due : true);
+    setRuleDailyLate(existingRule ? existingRule.remind_daily_late : false);
     setNotes(item.notes || "");
     setScanPerformed(false);
     setAutoFilledKeys([]);
@@ -583,6 +624,31 @@ function RecordsV2Inner({
     });
 
     if (res.ok) {
+      const savedPayload = await res.json().catch(() => null);
+      const savedId: string | undefined =
+        savedPayload?.reminder?.id || editingItem?.id;
+
+      if (fRepeatReminders && savedId) {
+        const ruleRes = await fetch("/api/v2/reminder-rules", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reminder_id: savedId,
+            remind_7d: rule7d,
+            remind_3d: rule3d,
+            remind_1d: rule1d,
+            remind_due: ruleDue,
+            remind_daily_late: ruleDailyLate,
+          }),
+        }).catch(() => null);
+        if (ruleRes && ruleRes.ok) {
+          const rj = await ruleRes.json().catch(() => null);
+          if (rj?.rule) {
+            setV2RulesMap((prev) => ({ ...prev, [savedId]: rj.rule }));
+          }
+        }
+      }
+
       notify(
         addAnother
           ? "Saved! Ready to add your next policy or card."
@@ -614,6 +680,31 @@ function RecordsV2Inner({
       body: JSON.stringify({ id: rem.id, reminder_enabled: nextState }),
     });
     if (res.ok) {
+      const savedPayload = await res.json().catch(() => null);
+      const savedId: string | undefined =
+        savedPayload?.reminder?.id || editingItem?.id;
+
+      if (fRepeatReminders && savedId) {
+        const ruleRes = await fetch("/api/v2/reminder-rules", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reminder_id: savedId,
+            remind_7d: rule7d,
+            remind_3d: rule3d,
+            remind_1d: rule1d,
+            remind_due: ruleDue,
+            remind_daily_late: ruleDailyLate,
+          }),
+        }).catch(() => null);
+        if (ruleRes && ruleRes.ok) {
+          const rj = await ruleRes.json().catch(() => null);
+          if (rj?.rule) {
+            setV2RulesMap((prev) => ({ ...prev, [savedId]: rj.rule }));
+          }
+        }
+      }
+
       notify(
         nextState
           ? `🔔 Reminder ON for "${rem.title}"`
@@ -655,6 +746,31 @@ function RecordsV2Inner({
       method: "DELETE",
     });
     if (res.ok) {
+      const savedPayload = await res.json().catch(() => null);
+      const savedId: string | undefined =
+        savedPayload?.reminder?.id || editingItem?.id;
+
+      if (fRepeatReminders && savedId) {
+        const ruleRes = await fetch("/api/v2/reminder-rules", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reminder_id: savedId,
+            remind_7d: rule7d,
+            remind_3d: rule3d,
+            remind_1d: rule1d,
+            remind_due: ruleDue,
+            remind_daily_late: ruleDailyLate,
+          }),
+        }).catch(() => null);
+        if (ruleRes && ruleRes.ok) {
+          const rj = await ruleRes.json().catch(() => null);
+          if (rj?.rule) {
+            setV2RulesMap((prev) => ({ ...prev, [savedId]: rj.rule }));
+          }
+        }
+      }
+
       notify("Record deleted.");
       fetchRecords();
     }
@@ -1656,36 +1772,95 @@ function RecordsV2Inner({
                 </div>
 
                 {reminderEnabled && (
-                  <div className="flex items-center gap-5 pt-0.5 text-[11px] font-semibold text-slate-700">
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={notifyEmail}
-                        onChange={(e) => setNotifyEmail(e.target.checked)}
-                        className="accent-[#2563EB]"
-                      />
-                      <span>Send Email Alert</span>
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={notifyPush}
-                        onChange={(e) => setNotifyPush(e.target.checked)}
-                        className="accent-[#2563EB]"
-                      />
-                      <span>Send Mobile / Web Push</span>
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 cursor-pointer text-emerald-800 font-bold">
-                      <input
-                        type="checkbox"
-                        checked={syncGoogleCalendar}
-                        onChange={(e) =>
-                          setSyncGoogleCalendar(e.target.checked)
-                        }
-                        className="accent-emerald-600"
-                      />
-                      <span>📅 Sync to Google Calendar</span>
-                    </label>
+                  <div className="space-y-2.5 pt-0.5">
+                    <div className="flex flex-wrap items-center gap-5 text-[11px] font-semibold text-slate-700">
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={notifyEmail}
+                          onChange={(e) => setNotifyEmail(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        <span>Send Email Alert</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={notifyPush}
+                          onChange={(e) => setNotifyPush(e.target.checked)}
+                          className="accent-[#2563EB]"
+                        />
+                        <span>Send Mobile / Web Push</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 cursor-pointer text-emerald-800 font-bold">
+                        <input
+                          type="checkbox"
+                          checked={syncGoogleCalendar}
+                          onChange={(e) =>
+                            setSyncGoogleCalendar(e.target.checked)
+                          }
+                          className="accent-emerald-600"
+                        />
+                        <span>📅 Sync to Google Calendar</span>
+                      </label>
+                    </div>
+
+                    {fRepeatReminders && (
+                      <div className="p-3 rounded-xl bg-white border border-amber-300 space-y-2">
+                        <div className="text-[11px] font-extrabold text-slate-900">
+                          Remind until paid (stops automatically once marked paid)
+                        </div>
+                        <div className="flex flex-wrap gap-3 text-[11px] font-semibold text-slate-700">
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={rule7d}
+                              onChange={(e) => setRule7d(e.target.checked)}
+                              className="accent-[#2563EB]"
+                            />
+                            <span>7 days before</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={rule3d}
+                              onChange={(e) => setRule3d(e.target.checked)}
+                              className="accent-[#2563EB]"
+                            />
+                            <span>3 days before</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={rule1d}
+                              onChange={(e) => setRule1d(e.target.checked)}
+                              className="accent-[#2563EB]"
+                            />
+                            <span>1 day before</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={ruleDue}
+                              onChange={(e) => setRuleDue(e.target.checked)}
+                              className="accent-[#2563EB]"
+                            />
+                            <span>On due date</span>
+                          </label>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer text-rose-800">
+                            <input
+                              type="checkbox"
+                              checked={ruleDailyLate}
+                              onChange={(e) =>
+                                setRuleDailyLate(e.target.checked)
+                              }
+                              className="accent-rose-600"
+                            />
+                            <span>Daily when late (up to 7 days)</span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

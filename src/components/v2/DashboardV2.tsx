@@ -26,6 +26,7 @@ import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { CountUpNumber } from "@/components/v2/CountUpNumber";
 import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
+import { SmartAddBox } from "@/components/v2/SmartAddBox";
 import { V2UndoToast } from "@/components/v2/V2UndoToast";
 import { WeekStrip } from "@/components/v2/WeekStrip";
 import { useV2 } from "@/components/v2/UiProvider";
@@ -101,6 +102,9 @@ export function DashboardV2(props: DashboardV2Props) {
   const fWeekStrip = useV2("weekStrip");
   const fTickUndo = useV2("tickUndo");
   const fMotion = useV2("cardMotion");
+  const fSmartAdd = useV2("smartAdd");
+  const fMoneyView = useV2("moneyView");
+  const fLateSnooze = useV2("lateSnooze");
 
   if (
     !fLoading &&
@@ -113,7 +117,10 @@ export function DashboardV2(props: DashboardV2Props) {
     !fCalm &&
     !fWeekStrip &&
     !fTickUndo &&
-    !fMotion
+    !fMotion &&
+    !fSmartAdd &&
+    !fMoneyView &&
+    !fLateSnooze
   ) {
     return <DashboardClassic />;
   }
@@ -132,6 +139,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fWeekStrip={fWeekStrip}
       fTickUndo={fTickUndo}
       fMotion={fMotion}
+      fSmartAdd={fSmartAdd}
     />
   );
 }
@@ -151,6 +159,7 @@ function DashboardV2Inner({
   fWeekStrip,
   fTickUndo,
   fMotion,
+  fSmartAdd,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -163,6 +172,7 @@ function DashboardV2Inner({
   fWeekStrip: boolean;
   fTickUndo: boolean;
   fMotion: boolean;
+  fSmartAdd: boolean;
 }) {
   const {
     user,
@@ -1003,6 +1013,22 @@ function DashboardV2Inner({
             </div>
           </div>
         </div>
+      )}
+
+      {/* SMART ONE-LINE ADD BOX (Phase 3 Item 11 — Press N anywhere) */}
+      {fSmartAdd && (
+        <SmartAddBox
+          onSaved={async () => {
+            await fetchSyncedData();
+            await refreshSession();
+          }}
+          onNotify={notify}
+          onQuotaExceeded={async (reason) => {
+            await refreshSession();
+            openUpgradeModal(reason);
+          }}
+          className={fMobileQueue ? "order-3 md:order-2" : ""}
+        />
       )}
 
       {/* WEEK STRIP (Phase 2 Item 6) */}

@@ -21,7 +21,7 @@ export const V2_FEATURES = {
   tickUndo: true, // 7
   cardMotion: true, // 9
   // Phase 3: daily use
-  smartAdd: false, // 11
+  smartAdd: true, // 11
   billCalendar: false, // 12
   moneyView: false, // 13
   lateSnooze: false, // 14

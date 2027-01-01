@@ -39,7 +39,7 @@ export const V2_FEATURES = {
   focusTimer: false, // 20
   upiPay: false, // 22
   recordFiles: false, // 25
-  commandSearch: false, // 26
+  commandSearch: true, // 26
   languages: true, // 27
   // Phase 5: needs a decision first
   whatsapp: false, // 23

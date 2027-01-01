@@ -24,6 +24,7 @@ import {
   PanelLeftOpen,
   QrCode,
   RefreshCw,
+  Search,
   Settings,
   Shield,
   ShieldCheck,
@@ -36,6 +37,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { GlobalFooter } from "@/components/GlobalFooter";
 import { GoogleCalendarConnectModal } from "@/components/GoogleCalendarConnectModal";
+import { CommandSearchModal } from "@/components/v2/CommandSearchModal";
 import { useV2, useV2Prefs } from "@/components/v2/UiProvider";
 
 const DAILY_TOOLS_SUBMENU = [
@@ -56,8 +58,9 @@ export function AppShellV2({ children }: { children: React.ReactNode }) {
   const fCalm = useV2("frostedCards");
   const fBillCalendar = useV2("billCalendar");
   const fMoneyView = useV2("moneyView");
+  const fCommandSearch = useV2("commandSearch");
 
-  if (!fPlain && !fIconSidebar && !fCalm && !fBillCalendar && !fMoneyView) {
+  if (!fPlain && !fIconSidebar && !fCalm && !fBillCalendar && !fMoneyView && !fCommandSearch) {
     return <AppShell>{children}</AppShell>;
   }
 
@@ -68,6 +71,7 @@ export function AppShellV2({ children }: { children: React.ReactNode }) {
       fCalm={fCalm}
       fBillCalendar={fBillCalendar}
       fMoneyView={fMoneyView}
+      fCommandSearch={fCommandSearch}
     >
       {children}
     </AppShellV2Inner>
@@ -81,6 +85,7 @@ function AppShellV2Inner({
   fCalm,
   fBillCalendar,
   fMoneyView,
+  fCommandSearch,
 }: {
   children: React.ReactNode;
   fPlain: boolean;
@@ -88,6 +93,7 @@ function AppShellV2Inner({
   fCalm: boolean;
   fBillCalendar: boolean;
   fMoneyView: boolean;
+  fCommandSearch: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -95,6 +101,7 @@ function AppShellV2Inner({
 
   const { t } = useV2Prefs();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [gcalModalOpen, setGcalModalOpen] = useState(false);
   const [desktopToolsOpen, setDesktopToolsOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
@@ -112,6 +119,19 @@ function AppShellV2Inner({
       // ignore storage errors
     }
   }, [fIconSidebar]);
+
+  // Global Ctrl+K / Cmd+K shortcut for Search Everything (Item 26)
+  useEffect(() => {
+    if (!fCommandSearch) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [fCommandSearch]);
 
   const toggleSidebarExpanded = () => {
     setSidebarExpanded((prev) => {
@@ -257,6 +277,31 @@ function AppShellV2Inner({
 
             {/* Single-Accent Icon Navigation */}
             <nav className="mt-4 w-full space-y-1.5 text-sm">
+              {fCommandSearch && (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  aria-label="Search everything (Ctrl+K)"
+                  title="Search everything (Ctrl+K)"
+                  className={`flex items-center min-h-[44px] w-full rounded-xl font-semibold border border-[#d5deea] bg-[#f4f8fd] hover:bg-blue-50 text-[#10233f] transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                    sidebarExpanded
+                      ? "justify-between px-3"
+                      : "justify-center px-0"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <Search className="w-4 h-4 text-[#1d5be0] shrink-0" />
+                    {sidebarExpanded && (
+                      <span className="truncate text-xs">{t("nav.search")}</span>
+                    )}
+                  </span>
+                  {sidebarExpanded && (
+                    <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-600">
+                      Ctrl+K
+                    </kbd>
+                  )}
+                </button>
+              )}
               {[
                 {
                   href: "/",
@@ -804,6 +849,21 @@ function AppShellV2Inner({
           </div>
         </Link>
         <div className="flex items-center gap-1.5">
+          {fCommandSearch && (
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search everything"
+              title="Search everything"
+              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer transition ${
+                fCalm
+                  ? "bg-[#f4f8fd] border border-[#d5deea] text-[#10233f] hover:bg-blue-50"
+                  : "bg-white/15 text-white hover:bg-white/25"
+              }`}
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          )}
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
               fCalm
@@ -1051,6 +1111,13 @@ function AppShellV2Inner({
             </div>
           </div>
         </div>
+      )}
+
+      {fCommandSearch && (
+        <CommandSearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+        />
       )}
 
       {gcalModalOpen && (

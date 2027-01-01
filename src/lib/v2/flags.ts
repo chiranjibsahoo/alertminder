@@ -36,7 +36,7 @@ export const V2_FEATURES = {
   subscriptions: false, // 17
   pinnedNotes: true, // 18
   monthlyReview: true, // 19
-  focusTimer: false, // 20
+  focusTimer: true, // 20
   upiPay: false, // 22
   recordFiles: false, // 25
   commandSearch: true, // 26

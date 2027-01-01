@@ -34,7 +34,7 @@ export const V2_FEATURES = {
   journey: false, // 15
   onTimeRecord: false, // 16
   subscriptions: false, // 17
-  pinnedNotes: false, // 18
+  pinnedNotes: true, // 18
   monthlyReview: false, // 19
   focusTimer: false, // 20
   upiPay: false, // 22

@@ -112,7 +112,10 @@
   [data-ui="v2"] .v2-skeleton,
   [data-ui="v2"] .v2-tick-card-filling,
   [data-ui="v2"] .v2-tick-card-sliding,
-  [data-ui="v2"] .v2-tick-path {
+  [data-ui="v2"] .v2-tick-path,
+  [data-ui="v2"] .v2-page-turn-next,
+  [data-ui="v2"] .v2-page-turn-prev,
+  [data-ui="v2"] .v2-cal-sheet-in {
     transition: none;
     animation: none;
   }
@@ -380,4 +383,96 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* Phase 4 Item 10: Calendar Page Turn (400ms lift-and-drop, never blocks new month) */
+[data-ui="v2"] .v2-cal-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+[data-ui="v2"] .v2-page-turn-next {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  transform-origin: top left;
+  animation: v2-page-lift-next 0.4s ease-out forwards;
+}
+
+[data-ui="v2"] .v2-page-turn-prev {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  transform-origin: top right;
+  animation: v2-page-lift-prev 0.4s ease-out forwards;
+}
+
+[data-ui="v2"] .v2-cal-sheet-in {
+  animation: v2-cal-settle 0.28s ease-out both;
+}
+
+@keyframes v2-page-lift-next {
+  0% {
+    opacity: 0.96;
+    transform: translateY(0) translateX(0) rotate(0deg) scale(1);
+  }
+  38% {
+    opacity: 0.84;
+    transform: translateY(-10px) translateX(-18px) rotate(-1.6deg) scale(0.99);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(44px) translateX(-52px) rotate(-3.5deg) scale(0.95);
+  }
+}
+
+@keyframes v2-page-lift-prev {
+  0% {
+    opacity: 0.96;
+    transform: translateY(0) translateX(0) rotate(0deg) scale(1);
+  }
+  38% {
+    opacity: 0.84;
+    transform: translateY(-10px) translateX(18px) rotate(1.6deg) scale(0.99);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(44px) translateX(52px) rotate(3.5deg) scale(0.95);
+  }
+}
+
+@keyframes v2-cal-settle {
+  from {
+    opacity: 0.72;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Calendar crisp cell styling */
+[data-ui="v2"] .v2-cal-grid {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--v2-card);
+}
+
+[data-ui="v2"] .v2-cal-cell {
+  border-right: 1.5px solid #cbd5e1;
+  border-bottom: 1.5px solid #cbd5e1;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+[data-ui="v2"] .v2-cal-cell:nth-child(7n) {
+  border-right: none;
+}
+
+[data-ui="v2"] .v2-cal-cell-selected {
+  box-shadow: inset 0 0 0 2px #2563eb;
+  background-color: rgba(37, 99, 235, 0.06) !important;
 }

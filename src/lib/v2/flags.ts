@@ -30,7 +30,7 @@ export const V2_FEATURES = {
   // Phase 4: extras
   themes: false, // 4
   widgetLayout: false, // 5
-  pageTurn: false, // 10
+  pageTurn: true, // 10
   journey: false, // 15
   onTimeRecord: false, // 16
   subscriptions: false, // 17

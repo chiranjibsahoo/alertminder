@@ -1,22 +1,32 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowLeft,
   Bell,
   Calendar as CalendarIcon,
+  Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   GripVertical,
+  IndianRupee,
+  Layers,
   MoveRight,
+  Plus,
   Receipt,
   RefreshCw,
   RotateCcw,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { V2Modal } from "@/components/v2/V2Modal";
 import { V2ErrorState, V2RecordsSkeleton } from "@/components/v2/V2LoadStates";
+import { useV2 } from "@/components/v2/UiProvider";
 import {
   buildMonthGrid,
   buildWeekGrid,
@@ -25,17 +35,25 @@ import {
 } from "@/lib/v2/calendar-math";
 import {
   formatMoneyINR,
+  formatRelativeDueLabel,
   formatShortDate,
   formatStoredTime,
   toLocalYmd,
 } from "@/lib/v2/dates";
-import type { CustomAlert, Reminder } from "@/lib/types";
+import type {
+  CustomAlert,
+  CustomAlertType,
+  Reminder,
+  ReminderCategory,
+} from "@/lib/types";
 
 interface CalendarItem {
   key: string;
   id: string;
   kind: "bill" | "alert";
   title: string;
+  category?: string;
+  alertType?: CustomAlertType;
   dateYmd: string;
   amount: number | null;
   timeLabel: string;
@@ -43,7 +61,51 @@ interface CalendarItem {
   rawAlertAt?: string;
 }
 
-const WEEKDAY_HEADERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+type CalendarFilter = "all" | "bills" | "alerts" | "overdue";
+
+const WEEKDAY_HEADERS = [
+  { label: "Sun", weekend: true },
+  { label: "Mon", weekend: false },
+  { label: "Tue", weekend: false },
+  { label: "Wed", weekend: false },
+  { label: "Thu", weekend: false },
+  { label: "Fri", weekend: false },
+  { label: "Sat", weekend: true },
+];
+
+const CATEGORY_DOT_COLORS: Record<string, string> = {
+  "Insurance Policy": "#2563EB",
+  "LIC/Insurance": "#2563EB",
+  "Credit Card": "#7C3AED",
+  "Electricity/Utility": "#D97706",
+  EMI: "#0891B2",
+  "Vehicle/PUC": "#059669",
+  Renewal: "#E11D48",
+  Other: "#475569",
+};
+
+function getDotColor(item: CalendarItem): string {
+  if (item.kind === "alert") return "#D97706";
+  return CATEGORY_DOT_COLORS[item.category || "Other"] || "#2563EB";
+}
+
+function getHeatBarColor(dayTotal: number, maxDayTotal: number): string {
+  if (dayTotal <= 0) return "transparent";
+  const ratio = maxDayTotal > 0 ? dayTotal / maxDayTotal : 0.5;
+  if (ratio >= 0.72) return "#DC2626";
+  if (ratio >= 0.4) return "#4F46E5";
+  return "#2563EB";
+}
+
+function formatFullDayHeading(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
 export function BillCalendarV2({
   initialReminders = null,
@@ -53,6 +115,7 @@ export function BillCalendarV2({
   initialAlerts?: CustomAlert[] | null;
 }) {
   const { notify } = useAuth();
+  const fPageTurn = useV2("pageTurn");
   const hasSeed = initialReminders !== null && initialAlerts !== null;
 
   const [reminders, setReminders] = useState<Reminder[]>(() =>
@@ -67,17 +130,44 @@ export function BillCalendarV2({
 
   const todayYmd = useMemo(() => toLocalYmd(new Date()), []);
   const [viewMode, setViewMode] = useState<"month" | "week">("month");
+  const [filterMode, setFilterMode] = useState<CalendarFilter>("all");
   const [cursorYear, setCursorYear] = useState(() => new Date().getFullYear());
   const [cursorMonth, setCursorMonth] = useState(
     () => new Date().getMonth() + 1
   );
   const [weekAnchorYmd, setWeekAnchorYmd] = useState(todayYmd);
+  const [selectedYmd, setSelectedYmd] = useState(todayYmd);
+
+  // Phase 4 Item 10: Non-blocking 400ms outgoing page-turn ghost
+  const [turningGhost, setTurningGhost] = useState<{
+    id: number;
+    label: string;
+    total: number;
+    billCount: number;
+    alertCount: number;
+    direction: "next" | "prev";
+  } | null>(null);
+  const turnTimerRef = useRef<number | null>(null);
+  const turnSeqRef = useRef(0);
 
   const [draggedItem, setDraggedItem] = useState<CalendarItem | null>(null);
   const [dragOverYmd, setDragOverYmd] = useState<string | null>(null);
   const [moveModalItem, setMoveModalItem] = useState<CalendarItem | null>(null);
   const [moveTargetYmd, setMoveTargetYmd] = useState("");
   const [savingMove, setSavingMove] = useState(false);
+  const [busyItemKey, setBusyItemKey] = useState<string | null>(null);
+
+  // Inline quick add on selected day inside Day Inspector
+  const [quickAddMode, setQuickAddMode] = useState<"none" | "alert" | "bill">(
+    "none"
+  );
+  const [qaTitle, setQaTitle] = useState("");
+  const [qaTime, setQaTime] = useState("10:00");
+  const [qaAlertType, setQaAlertType] = useState<CustomAlertType>("Meeting");
+  const [qaAmount, setQaAmount] = useState("");
+  const [qaCategory, setQaCategory] =
+    useState<ReminderCategory>("Electricity/Utility");
+  const [savingQuickAdd, setSavingQuickAdd] = useState(false);
 
   const [lastMoveUndo, setLastMoveUndo] = useState<{
     item: CalendarItem;
@@ -85,6 +175,12 @@ export function BillCalendarV2({
     previousAlertAt?: string;
     newDateYmd: string;
   } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (turnTimerRef.current) window.clearTimeout(turnTimerRef.current);
+    };
+  }, []);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -139,7 +235,7 @@ export function BillCalendarV2({
     };
   }, [hasSeed]);
 
-  const calendarItems = useMemo<CalendarItem[]>(() => {
+  const allCalendarItems = useMemo<CalendarItem[]>(() => {
     const out: CalendarItem[] = [];
     for (const r of reminders) {
       if (r.status !== "active") continue;
@@ -148,6 +244,7 @@ export function BillCalendarV2({
         id: r.id,
         kind: "bill",
         title: r.title,
+        category: r.category === "LIC/Insurance" ? "Insurance Policy" : r.category,
         dateYmd: r.due_date,
         amount: r.amount ? Number(r.amount) : null,
         timeLabel: r.frequency.replace("_", " "),
@@ -161,6 +258,7 @@ export function BillCalendarV2({
         id: a.id,
         kind: "alert",
         title: a.title,
+        alertType: a.alert_type,
         dateYmd: toLocalYmd(a.alert_at),
         amount: null,
         timeLabel: formatStoredTime(a.alert_at),
@@ -170,15 +268,26 @@ export function BillCalendarV2({
     return out;
   }, [reminders, alerts]);
 
+  const filteredItems = useMemo(() => {
+    if (filterMode === "all") return allCalendarItems;
+    if (filterMode === "bills") {
+      return allCalendarItems.filter((i) => i.kind === "bill");
+    }
+    if (filterMode === "alerts") {
+      return allCalendarItems.filter((i) => i.kind === "alert");
+    }
+    return allCalendarItems.filter((i) => i.dateYmd < todayYmd);
+  }, [allCalendarItems, filterMode, todayYmd]);
+
   const itemsByDay = useMemo(() => {
     const map = new Map<string, CalendarItem[]>();
-    for (const item of calendarItems) {
+    for (const item of filteredItems) {
       const list = map.get(item.dateYmd) || [];
       list.push(item);
       map.set(item.dateYmd, list);
     }
     return map;
-  }, [calendarItems]);
+  }, [filteredItems]);
 
   const gridCells = useMemo(() => {
     if (viewMode === "month") {
@@ -187,14 +296,37 @@ export function BillCalendarV2({
     return buildWeekGrid(weekAnchorYmd, todayYmd);
   }, [viewMode, cursorYear, cursorMonth, weekAnchorYmd, todayYmd]);
 
-  const visibleTotal = useMemo(() => {
+  const visibleStats = useMemo(() => {
     const visibleDates = new Set(
       gridCells.filter((c) => c.inCurrentMonth).map((c) => c.ymd)
     );
-    return calendarItems
-      .filter((i) => i.kind === "bill" && visibleDates.has(i.dateYmd))
-      .reduce((sum, i) => sum + Number(i.amount || 0), 0);
-  }, [gridCells, calendarItems]);
+    const inPeriod = allCalendarItems.filter((i) => visibleDates.has(i.dateYmd));
+    const bills = inPeriod.filter((i) => i.kind === "bill");
+    const periodAlerts = inPeriod.filter((i) => i.kind === "alert");
+    const overdueCount = inPeriod.filter((i) => i.dateYmd < todayYmd).length;
+    const totalAmount = bills.reduce((sum, i) => sum + Number(i.amount || 0), 0);
+
+    // Peak daily rupee total for spend-intensity micro-bars
+    const dayTotals = new Map<string, number>();
+    for (const b of bills) {
+      dayTotals.set(
+        b.dateYmd,
+        (dayTotals.get(b.dateYmd) || 0) + Number(b.amount || 0)
+      );
+    }
+    let maxDayTotal = 0;
+    for (const val of dayTotals.values()) {
+      if (val > maxDayTotal) maxDayTotal = val;
+    }
+
+    return {
+      totalAmount,
+      billCount: bills.length,
+      alertCount: periodAlerts.length,
+      overdueCount,
+      maxDayTotal,
+    };
+  }, [gridCells, allCalendarItems, todayYmd]);
 
   const headingLabel = useMemo(() => {
     if (viewMode === "month") {
@@ -210,7 +342,28 @@ export function BillCalendarV2({
       : "Week view";
   }, [viewMode, cursorYear, cursorMonth, gridCells]);
 
-  const goPrev = () => {
+  const triggerPageTurn = useCallback(
+    (direction: "next" | "prev") => {
+      if (!fPageTurn || viewMode !== "month") return;
+      if (turnTimerRef.current) window.clearTimeout(turnTimerRef.current);
+      turnSeqRef.current += 1;
+      setTurningGhost({
+        id: turnSeqRef.current,
+        label: headingLabel,
+        total: visibleStats.totalAmount,
+        billCount: visibleStats.billCount,
+        alertCount: visibleStats.alertCount,
+        direction,
+      });
+      turnTimerRef.current = window.setTimeout(() => {
+        setTurningGhost(null);
+      }, 420);
+    },
+    [fPageTurn, viewMode, headingLabel, visibleStats]
+  );
+
+  const goPrev = useCallback(() => {
+    triggerPageTurn("prev");
     if (viewMode === "month") {
       if (cursorMonth === 1) {
         setCursorYear((y) => y - 1);
@@ -223,9 +376,10 @@ export function BillCalendarV2({
       const dt = new Date(y, (m || 1) - 1, (d || 1) - 7);
       setWeekAnchorYmd(formatYmd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()));
     }
-  };
+  }, [cursorMonth, triggerPageTurn, viewMode, weekAnchorYmd]);
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
+    triggerPageTurn("next");
     if (viewMode === "month") {
       if (cursorMonth === 12) {
         setCursorYear((y) => y + 1);
@@ -238,14 +392,37 @@ export function BillCalendarV2({
       const dt = new Date(y, (m || 1) - 1, (d || 1) + 7);
       setWeekAnchorYmd(formatYmd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()));
     }
-  };
+  }, [cursorMonth, triggerPageTurn, viewMode, weekAnchorYmd]);
 
-  const goToday = () => {
+  const goToday = useCallback(() => {
     const now = new Date();
     setCursorYear(now.getFullYear());
     setCursorMonth(now.getMonth() + 1);
     setWeekAnchorYmd(todayYmd);
-  };
+    setSelectedYmd(todayYmd);
+  }, [todayYmd]);
+
+  // Keyboard navigation: Left/Right arrows & T for Today when not typing in inputs
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (moveModalItem) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goPrev();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        goToday();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [goNext, goPrev, goToday, moveModalItem]);
 
   const executeMove = async (item: CalendarItem, targetYmd: string) => {
     if (!targetYmd || targetYmd === item.dateYmd) return;
@@ -277,6 +454,7 @@ export function BillCalendarV2({
         );
       }
 
+      setSelectedYmd(targetYmd);
       setLastMoveUndo({
         item,
         previousDueDate: item.dateYmd,
@@ -318,57 +496,266 @@ export function BillCalendarV2({
         )
       );
     }
+    setSelectedYmd(previousDueDate);
     notify(`Restored "${item.title}" to ${formatShortDate(previousDueDate)}.`);
   };
 
+  const handleMarkItemDone = async (item: CalendarItem) => {
+    setBusyItemKey(item.key);
+    try {
+      if (item.kind === "bill") {
+        const res = await fetch("/api/reminders", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: item.id, action: "mark_paid" }),
+        });
+        if (!res.ok) throw new Error("Failed");
+        // Record in V2 payment history too
+        await fetch("/api/v2/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reminder_id: item.id,
+            title: item.title,
+            category: item.category || "Other",
+            amount: Number(item.amount || 0),
+            due_date: item.dateYmd,
+          }),
+        }).catch(() => {});
+        notify(`Marked "${item.title}" paid.`);
+      } else {
+        const res = await fetch("/api/custom-alerts", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: item.id, action: "mark_done" }),
+        });
+        if (!res.ok) throw new Error("Failed");
+        notify(`Marked "${item.title}" done.`);
+      }
+      await fetchData();
+    } catch {
+      notify("Could not update item. Please try again.", "error");
+    } finally {
+      setBusyItemKey(null);
+    }
+  };
+
+  const handleQuickAddOnSelectedDay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanTitle = qaTitle.trim();
+    if (cleanTitle.length < 2) {
+      notify("Please enter a short title.", "error");
+      return;
+    }
+    setSavingQuickAdd(true);
+    try {
+      if (quickAddMode === "alert") {
+        const [y, m, d] = selectedYmd.split("-").map(Number);
+        const [hh, mm] = (qaTime || "10:00").split(":").map(Number);
+        const localDate = new Date(y, (m || 1) - 1, d || 1, hh || 10, mm || 0, 0);
+        const res = await fetch("/api/custom-alerts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: cleanTitle,
+            alert_type: qaAlertType,
+            alert_at: localDate.toISOString(),
+            notify_email: true,
+            notify_push: true,
+            sync_google_calendar: true,
+          }),
+        });
+        if (!res.ok) throw new Error("Failed");
+        notify(`Alert added for ${formatShortDate(selectedYmd)}.`);
+      } else if (quickAddMode === "bill") {
+        const parsedAmount = qaAmount.trim() ? Number(qaAmount) : null;
+        const res = await fetch("/api/reminders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: cleanTitle,
+            category: qaCategory,
+            amount:
+              parsedAmount !== null && !Number.isNaN(parsedAmount)
+                ? parsedAmount
+                : null,
+            due_date: selectedYmd,
+            frequency: "monthly",
+            notify_email: true,
+            notify_push: true,
+            sync_google_calendar: true,
+          }),
+        });
+        if (!res.ok) throw new Error("Failed");
+        notify(`Bill scheduled for ${formatShortDate(selectedYmd)}.`);
+      }
+      setQaTitle("");
+      setQaAmount("");
+      setQuickAddMode("none");
+      await fetchData();
+    } catch {
+      notify("Could not save item. Please try again.", "error");
+    } finally {
+      setSavingQuickAdd(false);
+    }
+  };
+
+  const selectedDayItems = useMemo(
+    () =>
+      allCalendarItems.filter((i) => i.dateYmd === selectedYmd),
+    [allCalendarItems, selectedYmd]
+  );
+
+  const selectedDayTotal = useMemo(
+    () =>
+      selectedDayItems.reduce((sum, i) => sum + Number(i.amount || 0), 0),
+    [selectedDayItems]
+  );
+
   return (
     <div className="space-y-5">
-      {/* Header Card */}
-      <div className="v2-card p-5 border-t-[3px] border-t-[#2563EB] flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-            <CalendarIcon className="w-6 h-6 text-[#2563EB]" />
-            <span>Bill &amp; Alert Calendar</span>
-          </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Drag any bill or alert to another date, or tap an item to choose a new date with keyboard or touch.
-          </p>
+      {/* Studio Header Card */}
+      <div className="v2-card p-5 border-t-[4px] border-t-[#2563EB] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-extrabold text-[#1d5be0] mb-1.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Interactive Bill &amp; Alert Studio</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+              <CalendarIcon className="w-6 h-6 text-[#2563EB]" />
+              <span>Bill Calendar</span>
+            </h1>
+            <p className="text-sm text-slate-600 mt-0.5">
+              Click any date to inspect or add items, drag pills across dates, or use{" "}
+              <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-100 text-[11px] font-bold">
+                &larr;
+              </kbd>{" "}
+              <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-100 text-[11px] font-bold">
+                &rarr;
+              </kbd>{" "}
+              to turn pages.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchData}
+              aria-label="Refresh calendar"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border-[1.5px] border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-300 text-slate-700 cursor-pointer transition"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold transition"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Dashboard</span>
+            </Link>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={fetchData}
-            aria-label="Refresh calendar"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer"
+        {/* Month KPI Mini-Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-blue-50/90 to-indigo-50/70 border-[1.5px] border-blue-200 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-extrabold uppercase tracking-wide text-blue-800">
+                {viewMode === "month" ? "Month Total" : "Week Total"}
+              </div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">
+                {formatMoneyINR(visibleStats.totalAmount)}
+              </div>
+            </div>
+            <div className="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
+              <IndianRupee className="w-4 h-4" />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/90 to-violet-50/60 border-[1.5px] border-indigo-200 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-extrabold uppercase tracking-wide text-indigo-800">
+                Bills Scheduled
+              </div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">
+                {visibleStats.billCount}
+              </div>
+            </div>
+            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <Receipt className="w-4 h-4" />
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50/90 to-orange-50/60 border-[1.5px] border-amber-200 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-extrabold uppercase tracking-wide text-amber-800">
+                Quick Alerts
+              </div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">
+                {visibleStats.alertCount}
+              </div>
+            </div>
+            <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <Bell className="w-4 h-4" />
+            </div>
+          </div>
+
+          <div
+            className={`p-3.5 rounded-2xl border-[1.5px] flex items-center justify-between gap-2 ${
+              visibleStats.overdueCount > 0
+                ? "bg-gradient-to-br from-rose-50 to-red-50/70 border-rose-300"
+                : "bg-gradient-to-br from-emerald-50 to-teal-50/70 border-emerald-200"
+            }`}
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Dashboard</span>
-          </Link>
+            <div>
+              <div
+                className={`text-[11px] font-extrabold uppercase tracking-wide ${
+                  visibleStats.overdueCount > 0
+                    ? "text-rose-800"
+                    : "text-emerald-800"
+                }`}
+              >
+                {visibleStats.overdueCount > 0 ? "Overdue Items" : "On Track"}
+              </div>
+              <div className="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">
+                {visibleStats.overdueCount > 0
+                  ? `${visibleStats.overdueCount} late`
+                  : "0 late"}
+              </div>
+            </div>
+            <div
+              className={`w-9 h-9 rounded-xl text-white flex items-center justify-center shrink-0 ${
+                visibleStats.overdueCount > 0
+                  ? "bg-rose-600"
+                  : "bg-emerald-600"
+              }`}
+            >
+              {visibleStats.overdueCount > 0 ? (
+                <AlertTriangle className="w-4 h-4" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4" />
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Controls Bar */}
+      {/* Controls & Filter Bar */}
       <div className="v2-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={goPrev}
             aria-label={viewMode === "month" ? "Previous month" : "Previous week"}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-300 bg-white hover:bg-blue-50 text-slate-700 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border-[1.5px] border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-400 text-slate-800 cursor-pointer transition"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <button
             type="button"
             onClick={goToday}
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-blue-50 text-slate-800 text-sm font-bold cursor-pointer"
+            className="min-h-[44px] px-3.5 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-400 text-slate-800 text-sm font-bold cursor-pointer transition"
           >
             Today
           </button>
@@ -376,7 +763,7 @@ export function BillCalendarV2({
             type="button"
             onClick={goNext}
             aria-label={viewMode === "month" ? "Next month" : "Next week"}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-300 bg-white hover:bg-blue-50 text-slate-700 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border-[1.5px] border-slate-300 bg-white hover:bg-blue-50 hover:border-blue-400 text-slate-800 cursor-pointer transition"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -385,20 +772,49 @@ export function BillCalendarV2({
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-sm font-bold text-blue-950 tabular-nums">
-            Total due: {formatMoneyINR(visibleTotal)}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Filter Pills */}
+          <div
+            role="group"
+            aria-label="Filter calendar items"
+            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border-[1.5px] border-slate-300 bg-slate-50"
+          >
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "bills", label: "Bills" },
+                { id: "alerts", label: "Alerts" },
+                { id: "overdue", label: "Overdue" },
+              ] as { id: CalendarFilter; label: string }[]
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilterMode(f.id)}
+                aria-pressed={filterMode === f.id}
+                className={`min-h-[36px] px-3 rounded-lg text-xs font-extrabold cursor-pointer transition ${
+                  filterMode === f.id
+                    ? f.id === "overdue"
+                      ? "bg-rose-600 text-white shadow-xs"
+                      : "bg-[#2563EB] text-white shadow-xs"
+                    : "text-slate-700 hover:bg-white"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-300 bg-slate-50 p-0.5 text-sm font-bold">
+          {/* Month / Week Switcher */}
+          <div className="inline-flex rounded-xl border-[1.5px] border-slate-300 bg-slate-50 p-1 text-xs font-extrabold">
             <button
               type="button"
               onClick={() => setViewMode("month")}
               aria-pressed={viewMode === "month"}
-              className={`min-h-[40px] px-3.5 rounded-lg cursor-pointer transition ${
+              className={`min-h-[36px] px-3.5 rounded-lg cursor-pointer transition ${
                 viewMode === "month"
                   ? "bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-700 hover:bg-white"
               }`}
             >
               Month
@@ -407,10 +823,10 @@ export function BillCalendarV2({
               type="button"
               onClick={() => setViewMode("week")}
               aria-pressed={viewMode === "week"}
-              className={`min-h-[40px] px-3.5 rounded-lg cursor-pointer transition ${
+              className={`min-h-[36px] px-3.5 rounded-lg cursor-pointer transition ${
                 viewMode === "week"
                   ? "bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                  : "text-slate-700 hover:bg-white"
               }`}
             >
               Week
@@ -419,7 +835,7 @@ export function BillCalendarV2({
         </div>
       </div>
 
-      {/* Calendar Grid */}
+      {/* Main Split: Calendar Grid + Interactive Day Inspector */}
       {!hasLoaded && !loadError ? (
         <div className="v2-card">
           <V2RecordsSkeleton rows={4} />
@@ -427,127 +843,553 @@ export function BillCalendarV2({
       ) : loadError ? (
         <V2ErrorState message={loadError} onRetry={fetchData} />
       ) : (
-        <div className="v2-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <div className="min-w-[680px]">
-              <div className="grid grid-cols-7 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 border-b border-slate-300">
-                {WEEKDAY_HEADERS.map((wd) => (
-                  <div
-                    key={wd}
-                    className="py-2.5 px-3 text-xs font-extrabold uppercase tracking-wide text-blue-950 border-r last:border-r-0 border-blue-200/80"
-                  >
-                    {wd}
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_350px] gap-5 items-start">
+          {/* Calendar Sheet Stage (with 400ms non-blocking page-turn overlay) */}
+          <div className="v2-cal-stage rounded-[18px]">
+            {/* Outgoing Page-Turn Ghost (pointer-events-none so new month is 100% interactive immediately!) */}
+            {turningGhost && (
+              <div
+                key={turningGhost.id}
+                aria-hidden="true"
+                className={
+                  turningGhost.direction === "next"
+                    ? "v2-page-turn-next"
+                    : "v2-page-turn-prev"
+                }
+              >
+                <div className="h-full w-full rounded-[18px] border-2 border-blue-300 bg-gradient-to-br from-white via-blue-50/70 to-indigo-50/80 shadow-2xl p-6 flex flex-col justify-between">
+                  <div className="flex items-center justify-between border-b border-blue-200 pb-3">
+                    <div className="text-lg font-extrabold text-slate-900">
+                      {turningGhost.label}
+                    </div>
+                    <div className="px-3 py-1 rounded-full bg-blue-100 text-[#1d5be0] text-xs font-extrabold">
+                      {formatMoneyINR(turningGhost.total)}
+                    </div>
                   </div>
-                ))}
+                  <div className="grid grid-cols-7 gap-2 flex-1 py-4 opacity-50">
+                    {Array.from({ length: 28 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-lg border border-slate-300/80 bg-white/80"
+                      />
+                    ))}
+                  </div>
+                  <div className="text-xs font-bold text-slate-500">
+                    {turningGhost.billCount} bills &middot; {turningGhost.alertCount} alerts
+                  </div>
+                </div>
               </div>
+            )}
 
-              <div className="grid grid-cols-7">
-                {gridCells.map((cell) => {
-                  const dayItems = itemsByDay.get(cell.ymd) || [];
-                  const dayTotal = dayItems.reduce(
-                    (s, i) => s + Number(i.amount || 0),
-                    0
-                  );
-                  const isDropTarget = dragOverYmd === cell.ymd;
-
-                  return (
-                    <div
-                      key={cell.ymd}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        if (dragOverYmd !== cell.ymd) setDragOverYmd(cell.ymd);
-                      }}
-                      onDragLeave={() => {
-                        if (dragOverYmd === cell.ymd) setDragOverYmd(null);
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        setDragOverYmd(null);
-                        if (draggedItem) {
-                          const target = draggedItem;
-                          setDraggedItem(null);
-                          void executeMove(target, cell.ymd);
-                        }
-                      }}
-                      className={`min-h-[120px] p-2 border-r border-b border-slate-200 flex flex-col gap-1.5 transition ${
-                        isDropTarget
-                          ? "bg-blue-100/80 ring-2 ring-inset ring-[#2563EB]"
-                          : cell.isToday
-                          ? "bg-blue-50/50"
-                          : cell.inCurrentMonth
-                          ? "bg-white"
-                          : "bg-slate-50/80 text-slate-400"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`inline-flex items-center justify-center min-w-[26px] h-[26px] px-1.5 rounded-full text-xs font-extrabold ${
-                            cell.isToday
-                              ? "bg-[#2563EB] text-white"
-                              : cell.inCurrentMonth
-                              ? "text-slate-900"
-                              : "text-slate-400"
-                          }`}
-                        >
-                          {cell.day}
-                        </span>
-                        {dayTotal > 0 && (
-                          <span className="text-[11px] font-extrabold text-[#2563EB] tabular-nums whitespace-nowrap">
-                            {formatMoneyINR(dayTotal)}
-                          </span>
+            {/* Active Interactive Calendar Grid */}
+            <div
+              key={`${viewMode}-${cursorYear}-${cursorMonth}-${weekAnchorYmd}`}
+              className={`v2-cal-grid shadow-sm ${
+                fPageTurn ? "v2-cal-sheet-in" : ""
+              }`}
+            >
+              <div className="overflow-x-auto">
+                <div className="min-w-[660px]">
+                  {/* Weekday Headers */}
+                  <div className="grid grid-cols-7 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 border-b-[1.5px] border-slate-300">
+                    {WEEKDAY_HEADERS.map((wd) => (
+                      <div
+                        key={wd.label}
+                        className={`py-3 px-3 text-xs font-extrabold uppercase tracking-wider border-r last:border-r-0 border-blue-200/90 flex items-center justify-between ${
+                          wd.weekend ? "text-indigo-800 bg-indigo-100/45" : "text-blue-950"
+                        }`}
+                      >
+                        <span>{wd.label}</span>
+                        {wd.weekend && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
                         )}
                       </div>
+                    ))}
+                  </div>
 
-                      <div className="space-y-1 flex-1">
-                        {dayItems.map((item) => (
-                          <button
-                            key={item.key}
-                            type="button"
-                            draggable
-                            onDragStart={() => setDraggedItem(item)}
-                            onDragEnd={() => {
+                  {/* Day Cells */}
+                  <div className="grid grid-cols-7">
+                    {gridCells.map((cell, idx) => {
+                      const dayItems = itemsByDay.get(cell.ymd) || [];
+                      const dayTotal = dayItems.reduce(
+                        (s, i) => s + Number(i.amount || 0),
+                        0
+                      );
+                      const isDropTarget = dragOverYmd === cell.ymd;
+                      const isSelected = selectedYmd === cell.ymd;
+                      const isWeekend = idx % 7 === 0 || idx % 7 === 6;
+                      const hasOverdue = dayItems.some(
+                        (i) => i.dateYmd < todayYmd
+                      );
+                      const maxVisible = viewMode === "week" ? 8 : 3;
+                      const visibleDayItems = dayItems.slice(0, maxVisible);
+                      const hiddenCount = dayItems.length - visibleDayItems.length;
+                      const heatPct =
+                        dayTotal > 0 && visibleStats.maxDayTotal > 0
+                          ? Math.max(
+                              16,
+                              Math.round(
+                                (dayTotal / visibleStats.maxDayTotal) * 100
+                              )
+                            )
+                          : 0;
+
+                      return (
+                        <div
+                          key={cell.ymd}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`${formatFullDayHeading(cell.ymd)}, ${dayItems.length} items${
+                            dayTotal > 0 ? `, total ${formatMoneyINR(dayTotal)}` : ""
+                          }`}
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedYmd(cell.ymd)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setSelectedYmd(cell.ymd);
+                            }
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            if (dragOverYmd !== cell.ymd) setDragOverYmd(cell.ymd);
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverYmd === cell.ymd) setDragOverYmd(null);
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            setDragOverYmd(null);
+                            if (draggedItem) {
+                              const target = draggedItem;
                               setDraggedItem(null);
-                              setDragOverYmd(null);
-                            }}
-                            onClick={() => {
-                              setMoveModalItem(item);
-                              setMoveTargetYmd(item.dateYmd);
-                            }}
-                            className={`w-full text-left px-2 py-1.5 rounded-lg border text-xs transition cursor-grab active:cursor-grabbing flex items-start gap-1 ${
-                              item.kind === "bill"
-                                ? "bg-blue-50/80 border-blue-200 hover:border-[#2563EB] text-slate-900"
-                                : "bg-amber-50/80 border-amber-200 hover:border-amber-500 text-slate-900"
-                            }`}
-                            title={`Drag or click to move "${item.title}"`}
-                          >
-                            <GripVertical
-                              className="w-3 h-3 text-slate-400 shrink-0 mt-0.5"
-                              aria-hidden="true"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <div className="font-bold truncate leading-tight flex items-center gap-1">
-                                {item.kind === "bill" ? (
-                                  <Receipt className="w-3 h-3 text-[#2563EB] shrink-0" />
-                                ) : (
-                                  <Bell className="w-3 h-3 text-amber-700 shrink-0" />
-                                )}
-                                <span className="truncate">{item.title}</span>
-                              </div>
-                              <div className="text-[10px] font-semibold text-slate-600 truncate">
-                                {item.amount
-                                  ? formatMoneyINR(item.amount)
-                                  : item.timeLabel}
-                              </div>
+                              void executeMove(target, cell.ymd);
+                            }
+                          }}
+                          className={`v2-cal-cell ${
+                            viewMode === "week" ? "min-h-[250px]" : "min-h-[126px]"
+                          } p-2 flex flex-col gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2563EB] ${
+                            isSelected ? "v2-cal-cell-selected" : ""
+                          } ${
+                            isDropTarget
+                              ? "bg-blue-100/90 ring-2 ring-inset ring-[#2563EB]"
+                              : cell.isToday
+                              ? "bg-blue-50/60"
+                              : cell.inCurrentMonth
+                              ? isWeekend
+                                ? "bg-slate-50/55 hover:bg-blue-50/35"
+                                : "bg-white hover:bg-blue-50/35"
+                              : "bg-slate-100/65 text-slate-400"
+                          }`}
+                        >
+                          {/* Top row: Day badge + Daily total pill */}
+                          <div className="flex items-center justify-between gap-1">
+                            <div className="flex items-center gap-1">
+                              <span
+                                className={`inline-flex items-center justify-center min-w-[27px] h-[27px] px-1.5 rounded-full text-xs font-extrabold transition ${
+                                  cell.isToday
+                                    ? "bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white shadow-sm ring-2 ring-blue-200"
+                                    : isSelected
+                                    ? "bg-blue-100 text-[#1d5be0] border border-blue-300"
+                                    : cell.inCurrentMonth
+                                    ? "text-slate-900"
+                                    : "text-slate-400"
+                                }`}
+                              >
+                                {cell.day}
+                              </span>
+                              {hasOverdue && (
+                                <span
+                                  className="w-2 h-2 rounded-full bg-rose-600"
+                                  title="Has overdue item"
+                                />
+                              )}
                             </div>
-                          </button>
-                        ))}
+
+                            {dayTotal > 0 && (
+                              <span className="px-1.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[10px] font-extrabold text-[#1d5be0] tabular-nums whitespace-nowrap">
+                                {formatMoneyINR(dayTotal)}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Category Accent Dots when multiple items */}
+                          {dayItems.length > 0 && (
+                            <div className="flex items-center gap-1 px-0.5">
+                              {dayItems.slice(0, 5).map((it) => (
+                                <span
+                                  key={it.key}
+                                  className="w-2 h-2 rounded-full border border-white shadow-xs"
+                                  style={{ backgroundColor: getDotColor(it) }}
+                                  title={it.title}
+                                />
+                              ))}
+                              {dayItems.length > 5 && (
+                                <span className="text-[9px] font-bold text-slate-500">
+                                  +{dayItems.length - 5}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Draggable Event Pills */}
+                          <div className="space-y-1 flex-1">
+                            {visibleDayItems.map((item) => {
+                              const isOverdue = item.dateYmd < todayYmd;
+                              return (
+                                <button
+                                  key={item.key}
+                                  type="button"
+                                  draggable
+                                  onDragStart={(e) => {
+                                    e.stopPropagation();
+                                    setDraggedItem(item);
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggedItem(null);
+                                    setDragOverYmd(null);
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedYmd(cell.ymd);
+                                    setMoveModalItem(item);
+                                    setMoveTargetYmd(item.dateYmd);
+                                  }}
+                                  className={`w-full text-left px-2 py-1.5 rounded-lg border-[1.5px] text-xs transition cursor-grab active:cursor-grabbing flex items-start gap-1 ${
+                                    isOverdue
+                                      ? "bg-rose-50 border-rose-300 hover:border-rose-500 text-rose-950"
+                                      : item.kind === "bill"
+                                      ? "bg-blue-50/90 border-blue-200 hover:border-[#2563EB] text-slate-900"
+                                      : "bg-amber-50/90 border-amber-200 hover:border-amber-500 text-slate-900"
+                                  }`}
+                                  title={`Drag or click to move "${item.title}"`}
+                                >
+                                  <GripVertical
+                                    className="w-3 h-3 text-slate-400 shrink-0 mt-0.5"
+                                    aria-hidden="true"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="font-bold truncate leading-tight flex items-center gap-1">
+                                      {item.kind === "bill" ? (
+                                        <Receipt className="w-3 h-3 text-[#2563EB] shrink-0" />
+                                      ) : (
+                                        <Bell className="w-3 h-3 text-amber-700 shrink-0" />
+                                      )}
+                                      <span className="truncate">{item.title}</span>
+                                    </div>
+                                    <div className="text-[10px] font-semibold text-slate-600 truncate">
+                                      {item.amount
+                                        ? formatMoneyINR(item.amount)
+                                        : item.timeLabel}
+                                    </div>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                            {hiddenCount > 0 && (
+                              <div className="text-[11px] font-extrabold text-[#1d5be0] px-1">
+                                +{hiddenCount} more — tap day
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Spend-Intensity Heat Micro-Bar */}
+                          {heatPct > 0 && (
+                            <div
+                              className="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden mt-auto"
+                              title={`Daily spend intensity: ${formatMoneyINR(dayTotal)}`}
+                            >
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${heatPct}%`,
+                                  backgroundColor: getHeatBarColor(
+                                    dayTotal,
+                                    visibleStats.maxDayTotal
+                                  ),
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Day Inspector Panel */}
+          <aside
+            aria-label="Selected day details"
+            className="v2-card p-5 border-t-[4px] border-t-indigo-600 space-y-4 xl:sticky xl:top-5"
+          >
+            <div className="flex items-start justify-between gap-2 pb-3 border-b-[1.5px] border-slate-200">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>Day Inspector</span>
+                </div>
+                <h3 className="text-base font-extrabold text-slate-900 mt-1 leading-snug">
+                  {formatFullDayHeading(selectedYmd)}
+                </h3>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${
+                      selectedYmd < todayYmd
+                        ? "v2-status-late"
+                        : selectedYmd === todayYmd
+                        ? "bg-blue-50 text-[#1d5be0] border-blue-300"
+                        : "v2-status-neutral"
+                    }`}
+                  >
+                    {formatRelativeDueLabel(selectedYmd)}
+                  </span>
+                  {selectedDayTotal > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 text-[11px] font-extrabold tabular-nums">
+                      {formatMoneyINR(selectedDayTotal)} due
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Selected Day Agenda Items */}
+            {selectedDayItems.length === 0 ? (
+              <div className="p-4 rounded-2xl bg-slate-50 border-[1.5px] border-dashed border-slate-300 text-center space-y-1.5">
+                <CheckCircle2 className="w-7 h-7 text-emerald-600 mx-auto" />
+                <div className="text-sm font-extrabold text-slate-800">
+                  Clear day
+                </div>
+                <p className="text-xs text-slate-600">
+                  No bills or alerts scheduled for {formatShortDate(selectedYmd)}.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-0.5">
+                {selectedDayItems.map((item) => {
+                  const isBusy = busyItemKey === item.key;
+                  const isOverdue = item.dateYmd < todayYmd;
+                  return (
+                    <div
+                      key={item.key}
+                      className={`p-3 rounded-2xl border-[1.5px] space-y-2.5 ${
+                        isOverdue
+                          ? "bg-rose-50/60 border-rose-300"
+                          : item.kind === "bill"
+                          ? "bg-blue-50/45 border-blue-200"
+                          : "bg-amber-50/50 border-amber-200"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: getDotColor(item) }}
+                            />
+                            <span className="text-sm font-extrabold text-slate-900 truncate">
+                              {item.title}
+                            </span>
+                          </div>
+                          <div className="text-xs text-slate-600 font-semibold mt-0.5 flex items-center gap-1.5">
+                            {item.kind === "bill" ? (
+                              <>
+                                <span>{item.category || "Bill"}</span>
+                                <span>&middot;</span>
+                                <span className="capitalize">{item.timeLabel}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="w-3 h-3 text-amber-700" />
+                                <span>{item.timeLabel}</span>
+                                <span>&middot;</span>
+                                <span>{item.alertType || "Alert"}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {item.amount ? (
+                          <span className="text-sm font-extrabold text-slate-900 tabular-nums shrink-0">
+                            {formatMoneyINR(item.amount)}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/80">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => void handleMarkItemDone(item)}
+                          className="flex-1 inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] hover:opacity-95 text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>
+                            {isBusy
+                              ? "Saving…"
+                              : item.kind === "bill"
+                              ? "Mark paid"
+                              : "Mark done"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoveModalItem(item);
+                            setMoveTargetYmd(item.dateYmd);
+                          }}
+                          className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-xl border-[1.5px] border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold cursor-pointer"
+                        >
+                          <MoveRight className="w-3.5 h-3.5" />
+                          <span>Move</span>
+                        </button>
                       </div>
                     </div>
                   );
                 })}
               </div>
+            )}
+
+            {/* Quick Add on Selected Day */}
+            <div className="pt-3 border-t-[1.5px] border-slate-200 space-y-2.5">
+              <div className="text-xs font-extrabold text-slate-800">
+                Add to {formatShortDate(selectedYmd)}
+              </div>
+
+              {quickAddMode === "none" ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuickAddMode("bill")}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border-[1.5px] border-blue-300 bg-blue-50 hover:bg-blue-100 text-[#1d5be0] text-xs font-extrabold cursor-pointer transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Bill</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuickAddMode("alert")}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 rounded-xl border-[1.5px] border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-extrabold cursor-pointer transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Alert</span>
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleQuickAddOnSelectedDay}
+                  className="p-3 rounded-2xl bg-slate-50 border-[1.5px] border-slate-300 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-slate-900">
+                      {quickAddMode === "bill"
+                        ? `New Bill on ${formatShortDate(selectedYmd)}`
+                        : `New Alert on ${formatShortDate(selectedYmd)}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuickAddMode("none")}
+                      aria-label="Cancel quick add"
+                      className="p-1 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <input
+                    type="text"
+                    required
+                    value={qaTitle}
+                    onChange={(e) => setQaTitle(e.target.value)}
+                    placeholder={
+                      quickAddMode === "bill"
+                        ? "e.g., Internet bill"
+                        : "e.g., Call client"
+                    }
+                    className="w-full px-3 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white text-sm text-slate-900"
+                  />
+
+                  {quickAddMode === "bill" ? (
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={qaAmount}
+                        onChange={(e) => setQaAmount(e.target.value)}
+                        placeholder="Amount (₹)"
+                        className="w-full px-3 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white text-sm text-slate-900"
+                      />
+                      <select
+                        value={qaCategory}
+                        onChange={(e) =>
+                          setQaCategory(e.target.value as ReminderCategory)
+                        }
+                        className="w-full px-2.5 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white text-xs font-bold text-slate-800"
+                      >
+                        <option value="Electricity/Utility">Utility</option>
+                        <option value="Insurance Policy">Insurance</option>
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="EMI">EMI</option>
+                        <option value="Renewal">Renewal</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        type="time"
+                        value={qaTime}
+                        onChange={(e) => setQaTime(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white text-sm text-slate-900"
+                      />
+                      <select
+                        value={qaAlertType}
+                        onChange={(e) =>
+                          setQaAlertType(e.target.value as CustomAlertType)
+                        }
+                        className="w-full px-2.5 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white text-xs font-bold text-slate-800"
+                      >
+                        <option value="Meeting">Meeting</option>
+                        <option value="Call">Call</option>
+                        <option value="Email">Email</option>
+                        <option value="Personal Task">Personal Task</option>
+                      </select>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={savingQuickAdd}
+                    className="w-full min-h-[40px] rounded-xl bg-gradient-to-r from-[#2563EB] to-[#4F46E5] text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                  >
+                    {savingQuickAdd ? "Saving…" : "Save to Calendar"}
+                  </button>
+                </form>
+              )}
             </div>
-          </div>
+
+            {/* Compact Color Legend */}
+            <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" />
+                Bills
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#7C3AED]" />
+                Cards
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#D97706]" />
+                Alerts
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />
+                Overdue
+              </span>
+            </div>
+          </aside>
         </div>
       )}
 
@@ -557,7 +1399,7 @@ export function BillCalendarV2({
           open
           onClose={() => setMoveModalItem(null)}
           ariaLabel={`Move ${moveModalItem.title} to another date`}
-          panelClassName="bg-white border border-slate-300 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto"
+          panelClassName="bg-white border-[1.5px] border-slate-300 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto"
         >
           <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-200">
             <div>
@@ -591,7 +1433,7 @@ export function BillCalendarV2({
                 type="date"
                 value={moveTargetYmd}
                 onChange={(e) => setMoveTargetYmd(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl"
+                className="w-full px-3.5 py-2.5 rounded-xl border-[1.5px] border-slate-300"
               />
             </div>
 
@@ -615,13 +1457,17 @@ export function BillCalendarV2({
             <button
               type="button"
               onClick={() => setMoveModalItem(null)}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl border-[1.5px] border-slate-300 bg-white text-slate-700 text-xs font-bold cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
-              disabled={savingMove || !moveTargetYmd || moveTargetYmd === moveModalItem.dateYmd}
+              disabled={
+                savingMove ||
+                !moveTargetYmd ||
+                moveTargetYmd === moveModalItem.dateYmd
+              }
               onClick={async () => {
                 const target = moveModalItem;
                 const nextDate = moveTargetYmd;

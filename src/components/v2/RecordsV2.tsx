@@ -25,6 +25,9 @@ import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { CategoryPillV2 } from "@/components/v2/CategoryPillV2";
 import { CountUpNumber } from "@/components/v2/CountUpNumber";
+import { RecordFilesPanel } from "@/components/v2/RecordFilesPanel";
+import { RecordJourneyBar } from "@/components/v2/RecordJourneyBar";
+import { RecordUpiPayPanel } from "@/components/v2/RecordUpiPayPanel";
 import { V2Modal } from "@/components/v2/V2Modal";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
@@ -113,6 +116,9 @@ export function RecordsV2(props: RecordsV2Props) {
   const fMotion = useV2("cardMotion");
   const fLateSnooze = useV2("lateSnooze");
   const fRepeatReminders = useV2("repeatReminders");
+  const fJourney = useV2("journey");
+  const fUpiPay = useV2("upiPay");
+  const fRecordFiles = useV2("recordFiles");
 
   if (
     !fLoading &&
@@ -122,7 +128,10 @@ export function RecordsV2(props: RecordsV2Props) {
     !fCalm &&
     !fMotion &&
     !fLateSnooze &&
-    !fRepeatReminders
+    !fRepeatReminders &&
+    !fJourney &&
+    !fUpiPay &&
+    !fRecordFiles
   ) {
     return <RecordsClassic />;
   }
@@ -138,6 +147,9 @@ export function RecordsV2(props: RecordsV2Props) {
       fMotion={fMotion}
       fLateSnooze={fLateSnooze}
       fRepeatReminders={fRepeatReminders}
+      fJourney={fJourney}
+      fUpiPay={fUpiPay}
+      fRecordFiles={fRecordFiles}
     />
   );
 }
@@ -152,6 +164,9 @@ function RecordsV2Inner({
   fMotion,
   fLateSnooze,
   fRepeatReminders,
+  fJourney,
+  fUpiPay,
+  fRecordFiles,
 }: RecordsV2Props & {
   fLoading: boolean;
   fShortDates: boolean;
@@ -161,6 +176,9 @@ function RecordsV2Inner({
   fMotion: boolean;
   fLateSnooze: boolean;
   fRepeatReminders: boolean;
+  fJourney: boolean;
+  fUpiPay: boolean;
+  fRecordFiles: boolean;
 }) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
   const hasServerSeed = fLoading && initialReminders !== null;
@@ -2055,6 +2073,24 @@ function RecordsV2Inner({
                 </div>
               )}
             </div>
+
+            {/* Phase 4 Item 15: Loan & Policy Journey */}
+            {fJourney && <RecordJourneyBar record={bookModalItem} />}
+
+            {/* Phase 4 Item 22: Pay by UPI */}
+            {fUpiPay && (
+              <RecordUpiPayPanel
+                record={bookModalItem}
+                onConfirmPaid={() => {
+                  const id = bookModalItem.id;
+                  setBookModalItem(null);
+                  handleMarkPaid(id);
+                }}
+              />
+            )}
+
+            {/* Phase 4 Item 25: Private Attached Files (PDF/JPG/PNG <= 10 MB) */}
+            {fRecordFiles && <RecordFilesPanel reminderId={bookModalItem.id} />}
 
             {bookModalItem.attachment_name && (
               <div className="p-3.5 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-2.5 text-xs">

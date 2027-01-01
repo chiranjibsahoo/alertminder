@@ -38,7 +38,7 @@ export const V2_FEATURES = {
   monthlyReview: true, // 19
   focusTimer: true, // 20
   upiPay: true, // 22
-  recordFiles: false, // 25
+  recordFiles: true, // 25
   commandSearch: true, // 26
   languages: true, // 27
   // Phase 5: needs a decision first

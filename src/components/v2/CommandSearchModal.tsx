@@ -211,7 +211,7 @@ export function CommandSearchModal({
         r.amount ? ` • ${formatMoneyINR(Number(r.amount))}` : ""
       }`,
       href: "/records",
-      keywords: `${r.title} ${r.category} ${r.policy_or_card_no || ""} ${r.notes || ""}`,
+      keywords: `${r.title} ${r.category} ${r.policy_number || ""} ${r.notes || ""}`,
     }));
     const alertItems: SearchResultItem[] = alerts.map((a) => ({
       id: `alert:${a.id}`,

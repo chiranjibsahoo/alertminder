@@ -115,7 +115,7 @@ export function computeJourneyProgress(input: {
     };
     const step = freqDays[input.frequency || "monthly"];
     if (step) {
-      remainingInstallments = Math.max(1, Math.ceil(daysRemaining / step));
+      remainingInstallments = Math.max(1, Math.round(daysRemaining / step));
       // Rule (Item 15): Never invent an outstanding principal balance.
       // Only compute a simple remaining-payments sum when EMI amount & remaining count are both present, and ALWAYS label it "Estimate".
       if (typeof input.amount === "number" && input.amount > 0) {

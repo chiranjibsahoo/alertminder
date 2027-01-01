@@ -107,6 +107,14 @@ function formatFullDayHeading(ymd: string): string {
   });
 }
 
+function diffDaysYmd(targetYmd: string, baseYmd: string): number {
+  const [ty, tm, td] = targetYmd.split("-").map(Number);
+  const [by, bm, bd] = baseYmd.split("-").map(Number);
+  const t = Date.UTC(ty, (tm || 1) - 1, td || 1);
+  const b = Date.UTC(by, (bm || 1) - 1, bd || 1);
+  return Math.round((t - b) / 86_400_000);
+}
+
 export function BillCalendarV2({
   initialReminders = null,
   initialAlerts = null,
@@ -1144,7 +1152,7 @@ export function BillCalendarV2({
                         : "v2-status-neutral"
                     }`}
                   >
-                    {formatRelativeDueLabel(selectedYmd)}
+                    {formatRelativeDueLabel(diffDaysYmd(selectedYmd, todayYmd))}
                   </span>
                   {selectedDayTotal > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-900 border border-indigo-200 text-[11px] font-extrabold tabular-nums">

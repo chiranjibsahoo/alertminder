@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedSession, listReminders } from "@/lib/db";
+import { getAuthenticatedSession, listRemindersForUser } from "@/lib/db";
 import {
   getSupabaseServiceClient,
   isSupabaseConfigured,
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Verify the authenticated user owns this reminder
-  const myReminders = await listReminders(user.id);
+  const myReminders = await listRemindersForUser(user.id);
   if (!myReminders.some((r) => r.id === reminderId)) {
     return NextResponse.json(
       { error: "Record not found for this account." },

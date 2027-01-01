@@ -1073,11 +1073,6 @@ function DashboardV2Inner({
   const skyTotal = showSkeleton || showError ? 4 : todayIncoming.length + todayCleared.length;
   const skyOpen = showSkeleton || showError ? 4 : todayIncoming.length;
   const firstName = effectiveUser?.full_name?.split(" ")[0] || "";
-  const riseStyle = (index: number): React.CSSProperties | undefined =>
-    fMotion
-      ? ({ "--i": Math.min(index, 7) } as React.CSSProperties)
-      : undefined;
-
   const isWidgetHidden = (id: V2WidgetId): boolean =>
     fWidgetLayout && id !== "today_queue" && hiddenWidgets.includes(id);
 

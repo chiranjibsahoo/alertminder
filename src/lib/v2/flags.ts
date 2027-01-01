@@ -29,7 +29,7 @@ export const V2_FEATURES = {
   backupExport: true, // 28
   // Phase 4: extras
   themes: true, // 4
-  widgetLayout: false, // 5
+  widgetLayout: true, // 5
   pageTurn: true, // 10
   journey: false, // 15
   onTimeRecord: false, // 16

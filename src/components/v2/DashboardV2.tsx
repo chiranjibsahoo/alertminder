@@ -15,6 +15,7 @@ import {
   History,
   Layers,
   RefreshCw,
+  SlidersHorizontal,
   Smartphone,
   Sparkles,
   Upload,
@@ -27,11 +28,15 @@ import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
 import { BorderedCategoryDonut } from "@/components/v2/MoneyViewV2";
 import { CountUpNumber } from "@/components/v2/CountUpNumber";
+import { FocusTimerCard } from "@/components/v2/FocusTimerCard";
+import { MonthlyReviewCard } from "@/components/v2/MonthlyReviewCard";
+import { PinnedNotesCard } from "@/components/v2/PinnedNotesCard";
 import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
 import { SmartAddBox } from "@/components/v2/SmartAddBox";
 import { SnoozeModalV2 } from "@/components/v2/SnoozeModalV2";
 import { V2UndoToast } from "@/components/v2/V2UndoToast";
 import { WeekStrip } from "@/components/v2/WeekStrip";
+import { WidgetLayoutModal } from "@/components/v2/WidgetLayoutModal";
 import { useV2 } from "@/components/v2/UiProvider";
 import {
   V2ChartSkeleton,
@@ -50,7 +55,11 @@ import {
   isSameLocalDay,
   toLocalYmd,
 } from "@/lib/v2/dates";
-import type { V2Snooze } from "@/lib/v2/store";
+import {
+  DEFAULT_WIDGET_ORDER,
+  type V2Snooze,
+  type V2WidgetId,
+} from "@/lib/v2/store";
 import { validateCustomAlertForm } from "@/lib/validation";
 import type {
   CustomAlert,
@@ -112,6 +121,10 @@ export function DashboardV2(props: DashboardV2Props) {
   const fSmartAdd = useV2("smartAdd");
   const fMoneyView = useV2("moneyView");
   const fLateSnooze = useV2("lateSnooze");
+  const fWidgetLayout = useV2("widgetLayout");
+  const fPinnedNotes = useV2("pinnedNotes");
+  const fMonthlyReview = useV2("monthlyReview");
+  const fFocusTimer = useV2("focusTimer");
 
   if (
     !fLoading &&
@@ -127,7 +140,11 @@ export function DashboardV2(props: DashboardV2Props) {
     !fMotion &&
     !fSmartAdd &&
     !fMoneyView &&
-    !fLateSnooze
+    !fLateSnooze &&
+    !fWidgetLayout &&
+    !fPinnedNotes &&
+    !fMonthlyReview &&
+    !fFocusTimer
   ) {
     return <DashboardClassic />;
   }
@@ -149,6 +166,10 @@ export function DashboardV2(props: DashboardV2Props) {
       fSmartAdd={fSmartAdd}
       fMoneyView={fMoneyView}
       fLateSnooze={fLateSnooze}
+      fWidgetLayout={fWidgetLayout}
+      fPinnedNotes={fPinnedNotes}
+      fMonthlyReview={fMonthlyReview}
+      fFocusTimer={fFocusTimer}
     />
   );
 }
@@ -171,6 +192,10 @@ function DashboardV2Inner({
   fSmartAdd,
   fMoneyView,
   fLateSnooze,
+  fWidgetLayout,
+  fPinnedNotes,
+  fMonthlyReview,
+  fFocusTimer,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -186,6 +211,10 @@ function DashboardV2Inner({
   fSmartAdd: boolean;
   fMoneyView: boolean;
   fLateSnooze: boolean;
+  fWidgetLayout: boolean;
+  fPinnedNotes: boolean;
+  fMonthlyReview: boolean;
+  fFocusTimer: boolean;
 }) {
   const {
     user,
@@ -246,6 +275,14 @@ function DashboardV2Inner({
   const [snoozeTarget, setSnoozeTarget] = useState<UnifiedTodayItem | null>(
     null
   );
+  const [widgetOrder, setWidgetOrder] = useState<V2WidgetId[]>(
+    DEFAULT_WIDGET_ORDER
+  );
+  const [hiddenWidgets, setHiddenWidgets] = useState<V2WidgetId[]>([]);
+  const [layoutModalOpen, setLayoutModalOpen] = useState(false);
+  const [dismissedReviewMonth, setDismissedReviewMonth] = useState<
+    string | null
+  >(null);
   const [logModalTarget, setLogModalTarget] = useState<{
     id: string;
     title: string;
@@ -347,6 +384,54 @@ function DashboardV2Inner({
       active = false;
     };
   }, [fLateSnooze]);
+
+  // Load V2 dashboard widget layout & monthly review dismissal preferences (Items 5 & 19)
+  useEffect(() => {
+    if (!fWidgetLayout && !fMonthlyReview) return;
+    let active = true;
+    try {
+      const saved = window.localStorage.getItem("am_v2_widget_layout");
+      if (saved && fWidgetLayout) {
+        const parsed = JSON.parse(saved) as {
+          order?: V2WidgetId[];
+          hidden?: V2WidgetId[];
+        };
+        if (Array.isArray(parsed.order) && parsed.order.length > 0) {
+          Promise.resolve().then(() => {
+            if (!active) return;
+            setWidgetOrder(parsed.order!);
+            setHiddenWidgets(
+              (parsed.hidden || []).filter((id) => id !== "today_queue")
+            );
+          });
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch("/api/v2/preferences", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.preferences) return;
+        const p = data.preferences;
+        if (fWidgetLayout && Array.isArray(p.widget_order)) {
+          setWidgetOrder(p.widget_order);
+          setHiddenWidgets(
+            (p.hidden_widgets || []).filter(
+              (id: V2WidgetId) => id !== "today_queue"
+            )
+          );
+        }
+        if (fMonthlyReview && p.dismissed_review_month) {
+          setDismissedReviewMonth(p.dismissed_review_month);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [fWidgetLayout, fMonthlyReview]);
 
   const activeSnoozeMap = useMemo(() => {
     const map = new Map<string, V2Snooze>();
@@ -993,8 +1078,76 @@ function DashboardV2Inner({
       ? ({ "--i": Math.min(index, 7) } as React.CSSProperties)
       : undefined;
 
+  const isWidgetHidden = (id: V2WidgetId): boolean =>
+    fWidgetLayout && id !== "today_queue" && hiddenWidgets.includes(id);
+
+  const widgetStyle = (
+    id: V2WidgetId,
+    motionIdx?: number
+  ): React.CSSProperties | undefined => {
+    const base: React.CSSProperties =
+      motionIdx !== undefined && fMotion
+        ? ({ "--i": Math.min(motionIdx, 7) } as React.CSSProperties)
+        : {};
+    if (fWidgetLayout) {
+      const pos = widgetOrder.indexOf(id);
+      base.order = 2 + (pos >= 0 ? pos : 9);
+    }
+    return Object.keys(base).length > 0 ? base : undefined;
+  };
+
+  const handleSaveWidgetLayout = (
+    nextOrder: V2WidgetId[],
+    nextHidden: V2WidgetId[]
+  ) => {
+    const safeHidden = nextHidden.filter((id) => id !== "today_queue");
+    setWidgetOrder(nextOrder);
+    setHiddenWidgets(safeHidden);
+    try {
+      window.localStorage.setItem(
+        "am_v2_widget_layout",
+        JSON.stringify({ order: nextOrder, hidden: safeHidden })
+      );
+    } catch {
+      // ignore
+    }
+    fetch("/api/v2/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        widget_order: nextOrder,
+        hidden_widgets: safeHidden,
+      }),
+    }).catch(() => {});
+    notify("Dashboard layout saved.");
+  };
+
+  const handleDismissMonthlyReview = (monthKey: string) => {
+    setDismissedReviewMonth(monthKey);
+    fetch("/api/v2/preferences", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dismissed_review_month: monthKey }),
+    }).catch(() => {});
+  };
+
+  const focusLinkOptions = useMemo(
+    () =>
+      todayIncoming.map((item) => ({
+        id: item.key,
+        label: item.title,
+      })),
+    [todayIncoming]
+  );
+
   return (
-    <div className={fMobileQueue ? "flex flex-col gap-4 sm:gap-5" : "space-y-5"}>
+    <div
+      className={
+        fMobileQueue || fWidgetLayout
+          ? "flex flex-col gap-4 sm:gap-5"
+          : "space-y-5"
+      }
+    >
       {/* Hero Banner: SkyScene (Phase 2) or Classic Vibrant Banner */}
       {fSky ? (
         <SkyScene
@@ -1076,6 +1229,18 @@ function DashboardV2Inner({
                 />
               </button>
 
+              {fWidgetLayout && (
+                <button
+                  type="button"
+                  onClick={() => setLayoutModalOpen(true)}
+                  className="v2-sky-card inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-2xl text-xs font-extrabold cursor-pointer transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
+                  title="Arrange dashboard cards"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  <span className="hidden sm:inline">Arrange</span>
+                </button>
+              )}
+
               <Link
                 href="/records"
                 className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-2xl bg-[#1d5be0] hover:bg-[#1748b8] text-white text-sm font-bold shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
@@ -1154,6 +1319,18 @@ function DashboardV2Inner({
                   className={`w-4 h-4 ${loadingData ? "animate-spin" : ""}`}
                 />
               </button>
+              {fWidgetLayout && (
+                <button
+                  type="button"
+                  onClick={() => setLayoutModalOpen(true)}
+                  className="v2-sky-card inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-2xl text-xs font-extrabold cursor-pointer transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
+                  title="Arrange dashboard cards"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  <span className="hidden sm:inline">Arrange</span>
+                </button>
+              )}
+
               <Link
                 href="/records"
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-xs font-extrabold shadow-md transition"
@@ -1186,12 +1363,12 @@ function DashboardV2Inner({
       )}
 
       {/* WEEK STRIP (Phase 2 Item 6) */}
-      {fWeekStrip && !showSkeleton && !showError && (
+      {fWeekStrip && !showSkeleton && !showError && !isWidgetHidden("week_strip") && (
         <div
-          className={`${fMobileQueue ? "order-3 md:order-2" : ""} ${
+          className={`${!fWidgetLayout && fMobileQueue ? "order-3 md:order-2" : ""} ${
             fMotion ? "v2-rise" : ""
           }`}
-          style={riseStyle(1)}
+          style={widgetStyle("week_strip", 1)}
         >
           <WeekStrip
             reminders={reminders}
@@ -1203,11 +1380,12 @@ function DashboardV2Inner({
       )}
 
       {/* TOP VISUAL GRAPH & SUMMARY TRIO */}
+      {!isWidgetHidden("summary_cards") && (
       <div
         className={`grid grid-cols-1 lg:grid-cols-12 gap-4 ${
           fMotion ? "v2-rise" : "animate-fade-up animate-delay-1"
-        } ${fMobileQueue ? "order-4 md:order-4" : ""}`}
-        style={riseStyle(3)}
+        } ${!fWidgetLayout && fMobileQueue ? "order-4 md:order-4" : ""}`}
+        style={widgetStyle("summary_cards", 3)}
       >
         {/* 1. Circular Alert Summary Ring */}
         <div
@@ -1581,6 +1759,7 @@ function DashboardV2Inner({
           </div>
         )}
       </div>
+      )}
 
       {/* ONLY TODAY'S ON-QUEUE ALERTS & REMINDERS (or chosen WeekStrip day) */}
       <div
@@ -1588,8 +1767,8 @@ function DashboardV2Inner({
           fCalm
             ? "v2-card overflow-hidden"
             : "premium-card rounded-2xl overflow-hidden animate-fade-up animate-delay-2 border-indigo-200/80"
-        } ${fMotion ? "v2-rise" : ""} ${fMobileQueue ? "order-2 md:order-3" : ""}`}
-        style={riseStyle(2)}
+        } ${fMotion ? "v2-rise" : ""} ${!fWidgetLayout && fMobileQueue ? "order-2 md:order-3" : ""}`}
+        style={widgetStyle("today_queue", 2)}
       >
         <div
           className={
@@ -1665,6 +1844,18 @@ function DashboardV2Inner({
                     : "All clear. Nothing left for today."}
                 </div>
               </div>
+              {fWidgetLayout && (
+                <button
+                  type="button"
+                  onClick={() => setLayoutModalOpen(true)}
+                  className="v2-sky-card inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-2xl text-xs font-extrabold cursor-pointer transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
+                  title="Arrange dashboard cards"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                  <span className="hidden sm:inline">Arrange</span>
+                </button>
+              )}
+
               <Link
                 href="/records"
                 className="px-3.5 py-2 rounded-xl bg-white border border-emerald-200 text-[#1b6e47] text-xs font-bold hover:bg-emerald-100 whitespace-nowrap"
@@ -1931,13 +2122,49 @@ function DashboardV2Inner({
         </div>
       </div>
 
+      {/* MONTHLY REVIEW (Phase 4 Item 19) */}
+      {fMonthlyReview && !showSkeleton && !showError && !isWidgetHidden("monthly_review") && (
+        <div style={widgetStyle("monthly_review", 4)} className={fMotion ? "v2-rise" : ""}>
+          <MonthlyReviewCard
+            reminders={reminders}
+            dismissedMonthFromServer={dismissedReviewMonth}
+            onDismissMonth={handleDismissMonthlyReview}
+          />
+        </div>
+      )}
+
+      {/* PINNED NOTES (Phase 4 Item 18) */}
+      {fPinnedNotes && !isWidgetHidden("pinned_notes") && (
+        <div style={widgetStyle("pinned_notes", 5)} className={fMotion ? "v2-rise" : ""}>
+          <PinnedNotesCard
+            onAlertCreated={async () => {
+              await fetchSyncedData();
+              await refreshSession();
+            }}
+            onNotify={notify}
+          />
+        </div>
+      )}
+
+      {/* FOCUS TIMER (Phase 4 Item 20) */}
+      {fFocusTimer && !isWidgetHidden("focus_timer") && (
+        <div style={widgetStyle("focus_timer", 6)} className={fMotion ? "v2-rise" : ""}>
+          <FocusTimerCard
+            linkOptions={focusLinkOptions}
+            onNotify={notify}
+          />
+        </div>
+      )}
+
       {/* POCKET 1-LINE QUICK ALERT SETTER FOR TODAY */}
+      {!isWidgetHidden("quick_alert") && (
       <div
         className={`${
           fCalm
             ? "v2-card p-4 sm:p-5"
             : "premium-card rounded-2xl p-4 sm:p-5 animate-fade-up animate-delay-3"
-        } ${fMobileQueue ? "order-5" : ""}`}
+        } ${!fWidgetLayout && fMobileQueue ? "order-5" : ""}`}
+        style={widgetStyle("quick_alert", 7)}
       >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -2019,6 +2246,17 @@ function DashboardV2Inner({
           </div>
         </form>
       </div>
+      )}
+
+      {fWidgetLayout && (
+        <WidgetLayoutModal
+          open={layoutModalOpen}
+          order={widgetOrder}
+          hidden={hiddenWidgets}
+          onSave={handleSaveWidgetLayout}
+          onClose={() => setLayoutModalOpen(false)}
+        />
+      )}
 
       {fLateSnooze && snoozeTarget && (
         <SnoozeModalV2

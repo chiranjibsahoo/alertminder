@@ -1033,7 +1033,7 @@ function DashboardV2Inner({
         <div
           className={`${fPlain ? "lg:col-span-6" : "lg:col-span-4"} ${
             fCalm
-              ? "v2-card p-5 flex flex-col justify-between"
+              ? "v2-card p-5 flex flex-col justify-between border-t-[3px] border-t-[#2563EB]"
               : "premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-blue-50/50 to-sky-50/60 border-t-4 border-t-blue-600"
           } ${fSummary ? "v2-summary-card" : ""}`}
         >
@@ -1075,9 +1075,9 @@ function DashboardV2Inner({
               }
             >
               <div
-                className={`relative w-28 h-28 shrink-0 ${
-                  fSummary ? "v2-summary-ring" : ""
-                }`}
+                className={`relative w-32 h-32 shrink-0 ${
+                  fCalm ? "v2-chart-well p-2" : ""
+                } ${fSummary ? "v2-summary-ring" : ""}`}
               >
                 <svg viewBox="0 0 42 42" className="w-full h-full -rotate-90">
                   <defs>
@@ -1088,17 +1088,26 @@ function DashboardV2Inner({
                       x2="100%"
                       y2="100%"
                     >
-                      <stop offset="0%" stopColor={fCalm ? "#1d5be0" : "#2563EB"} />
-                      <stop offset="50%" stopColor={fCalm ? "#1d5be0" : "#7C3AED"} />
-                      <stop offset="100%" stopColor={fCalm ? "#1b6e47" : "#10B981"} />
+                      <stop offset="0%" stopColor="#2563EB" />
+                      <stop offset="50%" stopColor="#4F46E5" />
+                      <stop offset="100%" stopColor="#10B981" />
                     </linearGradient>
                   </defs>
+                  {/* Crisp outer & inner ring borders for pie/donut clarity */}
+                  <circle
+                    cx="21"
+                    cy="21"
+                    r="18.6"
+                    fill="transparent"
+                    stroke="#cbd5e1"
+                    strokeWidth="0.6"
+                  />
                   <circle
                     cx="21"
                     cy="21"
                     r="15.9155"
                     fill="transparent"
-                    stroke={fCalm ? "#e6edf6" : "#DBEAFE"}
+                    stroke="#dbeafe"
                     strokeWidth="4.8"
                   />
                   <circle
@@ -1112,6 +1121,14 @@ function DashboardV2Inner({
                     strokeDasharray={`${circularMetrics.score} ${
                       100 - circularMetrics.score
                     }`}
+                  />
+                  <circle
+                    cx="21"
+                    cy="21"
+                    r="13.2"
+                    fill="transparent"
+                    stroke="#cbd5e1"
+                    strokeWidth="0.5"
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -1138,18 +1155,18 @@ function DashboardV2Inner({
                   className={`${
                     fSummary ? "v2-summary-row" : "flex justify-between"
                   } px-2.5 py-1.5 rounded-xl ${
-                    fCalm ? "bg-[#f4f8fd] border border-[#e6edf6]" : "bg-blue-100/60"
+                    fCalm ? "bg-blue-50/70 border border-blue-200" : "bg-blue-100/60"
                   }`}
                 >
                   <span
                     className={`font-semibold truncate ${
-                      fCalm ? "text-[#4a5d7a]" : "text-blue-900"
+                      fCalm ? "text-blue-950" : "text-blue-900"
                     }`}
                   >
                     {fPlain ? "Due today:" : "Today Queue:"}
                   </span>
                   <strong
-                    className={`${fCalm ? "text-[#10233f]" : "text-blue-700"} ${
+                    className={`${fCalm ? "text-blue-700" : "text-blue-700"} ${
                       fSummary ? "v2-summary-val" : ""
                     }`}
                   >
@@ -1160,18 +1177,18 @@ function DashboardV2Inner({
                   className={`${
                     fSummary ? "v2-summary-row" : "flex justify-between"
                   } px-2.5 py-1.5 rounded-xl ${
-                    fCalm ? "bg-[#f4f8fd] border border-[#e6edf6]" : "bg-violet-100/60"
+                    fCalm ? "bg-indigo-50/70 border border-indigo-200" : "bg-violet-100/60"
                   }`}
                 >
                   <span
                     className={`font-semibold truncate ${
-                      fCalm ? "text-[#4a5d7a]" : "text-violet-900"
+                      fCalm ? "text-indigo-950" : "text-violet-900"
                     }`}
                   >
                     Next 7 Days:
                   </span>
                   <strong
-                    className={`${fCalm ? "text-[#10233f]" : "text-violet-700"} ${
+                    className={`${fCalm ? "text-indigo-700" : "text-violet-700"} ${
                       fSummary ? "v2-summary-val" : ""
                     }`}
                   >
@@ -1184,8 +1201,8 @@ function DashboardV2Inner({
                   } px-2.5 py-1.5 rounded-xl ${
                     fCalm
                       ? overdueCount > 0
-                        ? "bg-[#fdecea] border border-[#f5c2be]"
-                        : "bg-[#f4f8fd] border border-[#e6edf6]"
+                        ? "bg-rose-50 border border-rose-300"
+                        : "bg-slate-50 border border-slate-200"
                       : "bg-rose-50"
                   }`}
                 >
@@ -1193,8 +1210,8 @@ function DashboardV2Inner({
                     className={`font-semibold truncate ${
                       fCalm
                         ? overdueCount > 0
-                          ? "text-[#b3261e]"
-                          : "text-[#4a5d7a]"
+                          ? "text-rose-800"
+                          : "text-slate-700"
                         : "text-rose-900"
                     }`}
                   >
@@ -1203,12 +1220,8 @@ function DashboardV2Inner({
                   <strong
                     className={`${
                       overdueCount > 0
-                        ? fCalm
-                          ? "text-[#b3261e]"
-                          : "text-rose-600"
-                        : fCalm
-                        ? "text-[#1b6e47]"
-                        : "text-emerald-600"
+                        ? "text-rose-700"
+                        : "text-emerald-700"
                     } ${fSummary ? "v2-summary-val" : ""}`}
                   >
                     {overdueCount}
@@ -1218,18 +1231,18 @@ function DashboardV2Inner({
                   className={`${
                     fSummary ? "v2-summary-row" : "flex justify-between"
                   } px-2.5 py-1.5 rounded-xl ${
-                    fCalm ? "bg-[#f4f8fd] border border-[#e6edf6]" : "bg-emerald-100/60"
+                    fCalm ? "bg-emerald-50/70 border border-emerald-200" : "bg-emerald-100/60"
                   }`}
                 >
                   <span
                     className={`font-semibold truncate ${
-                      fCalm ? "text-[#4a5d7a]" : "text-emerald-950"
+                      fCalm ? "text-emerald-950" : "text-emerald-950"
                     }`}
                   >
                     Tracked:
                   </span>
                   <strong
-                    className={`${fCalm ? "text-[#10233f]" : "text-emerald-700"} ${
+                    className={`${fCalm ? "text-emerald-800" : "text-emerald-700"} ${
                       fSummary ? "v2-summary-val" : ""
                     }`}
                   >
@@ -1254,7 +1267,7 @@ function DashboardV2Inner({
         <div
           className={`${fPlain ? "lg:col-span-6" : "lg:col-span-4"} ${
             fCalm
-              ? "v2-card p-5 flex flex-col justify-between"
+              ? "v2-card p-5 flex flex-col justify-between border-t-[3px] border-t-emerald-500"
               : "premium-card rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-white via-emerald-50/45 to-teal-50/55 border-t-4 border-t-emerald-500"
           }`}
         >
@@ -1288,7 +1301,11 @@ function DashboardV2Inner({
               Chart unavailable right now.
             </div>
           ) : (
-            <div className="grid grid-cols-6 gap-2 items-end h-28 pt-2">
+            <div
+              className={`grid grid-cols-6 gap-2 items-end h-32 pt-3 ${
+                fCalm ? "v2-chart-well px-3 pb-2.5" : ""
+              }`}
+            >
               {monthlyForecast.map((m, idx) => {
                 const rawVal = m.amount || m.count * 1000;
                 const heightPct = Math.max(
@@ -1296,31 +1313,29 @@ function DashboardV2Inner({
                   Math.round((rawVal / maxMonthlyVal) * 100)
                 );
                 const barGradients = [
-                  "from-blue-600 to-sky-400",
-                  "from-indigo-600 to-violet-400",
-                  "from-emerald-600 to-teal-400",
-                  "from-amber-500 to-orange-400",
-                  "from-fuchsia-600 to-pink-400",
-                  "from-cyan-600 to-blue-400",
+                  "from-blue-600 to-sky-400 border-blue-700/30",
+                  "from-indigo-600 to-violet-400 border-indigo-700/30",
+                  "from-emerald-600 to-teal-400 border-emerald-700/30",
+                  "from-amber-500 to-orange-400 border-amber-700/30",
+                  "from-fuchsia-600 to-pink-400 border-fuchsia-700/30",
+                  "from-cyan-600 to-blue-400 border-cyan-700/30",
                 ];
                 return (
                   <div
                     key={m.key}
                     className="flex flex-col items-center justify-end h-full gap-1"
                   >
-                    <div className="w-full max-w-[28px] bg-[#e6edf6] rounded-t-lg h-20 flex items-end overflow-hidden">
+                    <div className="w-full max-w-[30px] bg-white border border-slate-300 rounded-t-lg h-20 flex items-end overflow-hidden p-[1px]">
                       <div
-                        className={`w-full rounded-t-lg transition-all duration-300 ${
+                        className={`w-full rounded-t-md transition-all duration-300 border ${
                           rawVal > 0
-                            ? fCalm
-                              ? "bg-[#1d5be0]"
-                              : `bg-gradient-to-t ${barGradients[idx % barGradients.length]}`
-                            : "bg-[#d5deea]"
+                            ? `bg-gradient-to-t ${barGradients[idx % barGradients.length]}`
+                            : "bg-slate-200 border-slate-300"
                         }`}
                         style={{ height: `${rawVal > 0 ? heightPct : 12}%` }}
                       />
                     </div>
-                    <span className="text-xs font-semibold text-[#4a5d7a]">
+                    <span className="text-xs font-bold text-slate-700">
                       {m.label}
                     </span>
                   </div>
@@ -1390,7 +1405,7 @@ function DashboardV2Inner({
         <div
           className={
             fCalm
-              ? "px-4 sm:px-5 py-3.5 bg-white border-b border-[#d5deea] flex flex-wrap items-center justify-between gap-2"
+              ? "px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#eff6ff] via-[#eef2ff] to-[#f8fafc] border-b border-[#cbd5e1] flex flex-wrap items-center justify-between gap-2"
               : "px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-[#1D4ED8] text-white flex flex-wrap items-center justify-between gap-2"
           }
         >

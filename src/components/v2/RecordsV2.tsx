@@ -771,49 +771,21 @@ function RecordsV2Inner({
             </div>
           ) : !showError ? (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-sm">
-              <div
-                className={
-                  fCalm
-                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
-                    : "p-3 rounded-xl bg-gradient-to-br from-blue-50 to-sky-100/70 border border-blue-200"
-                }
-              >
-                <span
-                  className={`font-semibold block text-xs ${
-                    fCalm ? "text-[#4a5d7a]" : "text-blue-800 font-bold text-[11px]"
-                  }`}
-                >
+              <div className="p-3 rounded-2xl bg-gradient-to-br from-blue-50 to-sky-100/60 border border-blue-200">
+                <span className="font-bold block text-xs text-blue-900">
                   {selectedCategory === "All"
                     ? "Total Records"
                     : `${selectedCategory} Count`}
                 </span>
-                <strong
-                  className={`text-base font-extrabold tabular-nums ${
-                    fCalm ? "text-[#10233f]" : "text-blue-950"
-                  }`}
-                >
+                <strong className="text-base font-extrabold tabular-nums text-blue-950">
                   {filteredReminders.length}
                 </strong>
               </div>
-              <div
-                className={
-                  fCalm
-                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
-                    : "p-3 rounded-xl bg-gradient-to-br from-violet-50 to-indigo-100/70 border border-violet-200"
-                }
-              >
-                <span
-                  className={`font-semibold block text-xs ${
-                    fCalm ? "text-[#4a5d7a]" : "text-violet-800 font-bold text-[11px]"
-                  }`}
-                >
+              <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-100/60 border border-indigo-200">
+                <span className="font-bold block text-xs text-indigo-900">
                   {fPlain ? "Total amount due" : "Total Premium / Bill"}
                 </span>
-                <strong
-                  className={`text-base font-extrabold tabular-nums ${
-                    fCalm ? "text-[#10233f]" : "text-violet-950"
-                  }`}
-                >
+                <strong className="text-base font-extrabold tabular-nums text-indigo-950">
                   <CountUpNumber
                     visitKey="records-total-amount"
                     value={filteredTotals.totalPremium}
@@ -822,49 +794,21 @@ function RecordsV2Inner({
                   />
                 </strong>
               </div>
-              <div
-                className={
-                  fCalm
-                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
-                    : "p-3 rounded-xl bg-gradient-to-br from-amber-50 to-orange-100/70 border border-amber-200"
-                }
-              >
-                <span
-                  className={`font-semibold block text-xs ${
-                    fCalm ? "text-[#4a5d7a]" : "text-amber-900 font-bold text-[11px]"
-                  }`}
-                >
+              <div className="p-3 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100/60 border border-amber-200">
+                <span className="font-bold block text-xs text-amber-900">
                   Total Cover / Limit
                 </span>
-                <strong
-                  className={`text-base font-extrabold tabular-nums ${
-                    fCalm ? "text-[#10233f]" : "text-amber-950"
-                  }`}
-                >
+                <strong className="text-base font-extrabold tabular-nums text-amber-950">
                   {filteredTotals.totalCover > 0
                     ? `₹${filteredTotals.totalCover.toLocaleString("en-IN")}`
                     : "—"}
                 </strong>
               </div>
-              <div
-                className={
-                  fCalm
-                    ? "p-3 rounded-2xl bg-[#f4f8fd] border border-[#d5deea]"
-                    : "p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-100/70 border border-emerald-200"
-                }
-              >
-                <span
-                  className={`font-semibold block text-xs ${
-                    fCalm ? "text-[#4a5d7a]" : "text-emerald-900 font-bold text-[11px]"
-                  }`}
-                >
+              <div className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/60 border border-emerald-200">
+                <span className="font-bold block text-xs text-emerald-900">
                   Alerts Active
                 </span>
-                <strong
-                  className={`text-base font-extrabold tabular-nums ${
-                    fCalm ? "text-[#1b6e47]" : "text-emerald-800"
-                  }`}
-                >
+                <strong className="text-base font-extrabold tabular-nums text-emerald-800">
                   {filteredTotals.alertsOnCount} / {filteredReminders.length} ON
                 </strong>
               </div>

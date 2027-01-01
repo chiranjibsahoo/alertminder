@@ -41,13 +41,14 @@ export function BorderedCategoryDonut({
 }) {
   const radius = 15.9155;
   const segments = useMemo(() => {
-    let cumulative = 0;
-    return slices.map((s) => {
+    return slices.reduce<
+      { label: string; amount: number; color: string; pct: number; offset: number; nextStart: number }[]
+    >((acc, s) => {
       const pct = total > 0 ? (s.amount / total) * 100 : 0;
-      const start = cumulative;
-      cumulative += pct;
-      return { ...s, pct, offset: 25 - start };
-    });
+      const start = acc.length > 0 ? acc[acc.length - 1].nextStart : 0;
+      acc.push({ ...s, pct, offset: 25 - start, nextStart: start + pct });
+      return acc;
+    }, []);
   }, [slices, total]);
 
   return (
@@ -199,8 +200,37 @@ export function MoneyViewV2({
   }, []);
 
   useEffect(() => {
-    void fetchMoneyData(selectedMonth);
-  }, [selectedMonth, fetchMoneyData]);
+    let active = true;
+    Promise.all([
+      fetch("/api/reminders", { cache: "no-store" }),
+      fetch(`/api/v2/payments?month=${encodeURIComponent(selectedMonth)}`, {
+        cache: "no-store",
+      }),
+    ])
+      .then(async ([remRes, payRes]) => {
+        if (!active) return;
+        if (!remRes.ok || !payRes.ok) {
+          setLoadError("Could not load your money summary");
+          return;
+        }
+        const [rd, pd] = await Promise.all([remRes.json(), payRes.json()]);
+        if (!active) return;
+        setReminders(rd.reminders || []);
+        setPayments(pd.payments || []);
+        if (pd.historyStartDate) setHistoryStartDate(pd.historyStartDate);
+        setHasLoaded(true);
+        setLoadError(null);
+      })
+      .catch(() => {
+        if (active) setLoadError("Could not load your money summary");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedMonth]);
 
   const shiftMonth = (delta: number) => {
     const [y, m] = selectedMonth.split("-").map(Number);

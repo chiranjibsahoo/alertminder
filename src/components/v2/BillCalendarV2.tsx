@@ -110,10 +110,34 @@ export function BillCalendarV2({
   }, []);
 
   useEffect(() => {
-    if (!hasSeed) {
-      void fetchData();
-    }
-  }, [hasSeed, fetchData]);
+    if (hasSeed) return;
+    let active = true;
+    Promise.all([
+      fetch("/api/reminders", { cache: "no-store" }),
+      fetch("/api/custom-alerts", { cache: "no-store" }),
+    ])
+      .then(async ([rRes, aRes]) => {
+        if (!active) return;
+        if (!rRes.ok || !aRes.ok) {
+          setLoadError("Could not load your alerts");
+          return;
+        }
+        const [rd, ad] = await Promise.all([rRes.json(), aRes.json()]);
+        if (!active) return;
+        setReminders(rd.reminders || []);
+        setAlerts(ad.alerts || []);
+        setHasLoaded(true);
+      })
+      .catch(() => {
+        if (active) setLoadError("Could not load your alerts");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [hasSeed]);
 
   const calendarItems = useMemo<CalendarItem[]>(() => {
     const out: CalendarItem[] = [];

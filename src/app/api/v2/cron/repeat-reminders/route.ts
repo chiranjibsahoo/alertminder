@@ -130,9 +130,11 @@ export async function GET(req: NextRequest) {
 
     if (rem.notify_email && owner.email.includes("@")) {
       const mailRes = await sendTransactionalEmail({
-        to: owner.email,
+        toEmail: owner.email,
+        toName: owner.full_name,
         subject: `[AlertMinder] ${urgency}: ${rem.title}`,
-        html: `<p>Hi ${owner.full_name},</p><p>Reminder for <strong>${rem.title}</strong> (${urgency}, due ${rem.due_date}). Mark it paid in AlertMinder to stop follow-up reminders.</p>`,
+        heading: "Scheduled Reminder",
+        htmlBody: `<p>Hi ${owner.full_name},</p><p>Reminder for <strong>${rem.title}</strong> (${urgency}, due ${rem.due_date}). Mark it paid in AlertMinder to stop follow-up reminders.</p>`,
       });
       await recordAlertDeliveryLog({
         user_id: owner.id,

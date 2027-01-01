@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { AlarmClock, AlertTriangle } from "lucide-react";
 import { V2Modal } from "@/components/v2/V2Modal";
 import { formatShortDate, getDefaultLocalDateTimeInput } from "@/lib/v2/dates";
@@ -21,12 +21,11 @@ export function SnoozeModalV2({
   );
   const [saving, setSaving] = useState(false);
 
-  const oneHourIso = useMemo(
-    () => new Date(Date.now() + 3600 * 1000).toISOString(),
-    []
+  const [oneHourIso] = useState(() =>
+    new Date(Date.now() + 3600 * 1000).toISOString()
   );
 
-  const tomorrow9amIso = useMemo(() => {
+  const [tomorrow9amIso] = useState(() => {
     const now = new Date();
     const tmrw = new Date(
       now.getFullYear(),
@@ -37,7 +36,7 @@ export function SnoozeModalV2({
       0
     );
     return tmrw.toISOString();
-  }, []);
+  });
 
   const isPastDue = (isoOrLocal: string): boolean => {
     if (!dueDateYmd) return false;

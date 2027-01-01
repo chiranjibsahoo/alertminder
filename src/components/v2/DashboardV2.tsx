@@ -335,17 +335,24 @@ function DashboardV2Inner({
   }, [fLateSnooze]);
 
   useEffect(() => {
-    void fetchSnoozes();
-  }, [fetchSnoozes]);
+    if (!fLateSnooze) return;
+    let active = true;
+    fetch("/api/v2/snoozes", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setSnoozes(data.snoozes || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [fLateSnooze]);
 
   const activeSnoozeMap = useMemo(() => {
     const map = new Map<string, V2Snooze>();
-    const nowMs = Date.now();
     for (const s of snoozes) {
-      if (new Date(s.snooze_until).getTime() > nowMs) {
-        const key = `${s.item_kind === "alert" ? "custom" : "bill"}:${s.item_id}`;
-        map.set(key, s);
-      }
+      const key = `${s.item_kind === "alert" ? "custom" : "bill"}:${s.item_id}`;
+      map.set(key, s);
     }
     return map;
   }, [snoozes]);

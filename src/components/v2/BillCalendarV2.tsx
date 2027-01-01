@@ -623,23 +623,23 @@ export function BillCalendarV2({
   return (
     <div className="space-y-5">
       {/* Studio Header Card */}
-      <div className="v2-card p-5 border-t-[4px] border-t-[#2563EB] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="v2-card p-4 border-t-[4px] border-t-indigo-600 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-extrabold text-[#1d5be0] mb-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-400 text-[11px] font-extrabold text-indigo-800 mb-1">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Interactive Bill &amp; Alert Studio</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-              <CalendarIcon className="w-6 h-6 text-[#2563EB]" />
+            <h1 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <CalendarIcon className="w-5 h-5 text-indigo-600" />
               <span>Bill Calendar</span>
             </h1>
-            <p className="text-sm text-slate-600 mt-0.5">
-              Click any date to inspect or add items, drag pills across dates, or use{" "}
-              <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-100 text-[11px] font-bold">
+            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+              Hover any date to preview its schedule, click to inspect or add items, drag pills to reschedule, or press{" "}
+              <kbd className="px-1.5 py-0.5 rounded border border-slate-500 bg-slate-100 text-[11px] font-bold">
                 &larr;
               </kbd>{" "}
-              <kbd className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-100 text-[11px] font-bold">
+              <kbd className="px-1.5 py-0.5 rounded border border-slate-500 bg-slate-100 text-[11px] font-bold">
                 &rarr;
               </kbd>{" "}
               to turn pages.
@@ -889,33 +889,33 @@ export function BillCalendarV2({
               </div>
             )}
 
-            {/* Active Interactive Calendar Grid */}
+            {/* Active Interactive Compact Calendar Grid */}
             <div
               key={`${viewMode}-${cursorYear}-${cursorMonth}-${weekAnchorYmd}`}
               className={`v2-cal-grid shadow-sm ${
                 fPageTurn ? "v2-cal-sheet-in" : ""
               }`}
             >
-              <div className="overflow-x-auto">
-                <div className="min-w-[660px]">
+              <div className="overflow-x-auto xl:overflow-visible">
+                <div className="min-w-[540px] xl:min-w-0">
                   {/* Weekday Headers */}
-                  <div className="grid grid-cols-7 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 border-b-[1.5px] border-slate-300">
+                  <div className="grid grid-cols-7 rounded-t-[14px] overflow-hidden bg-gradient-to-r from-indigo-100 via-blue-100 to-violet-100 border-b-2 border-slate-600">
                     {WEEKDAY_HEADERS.map((wd) => (
                       <div
                         key={wd.label}
-                        className={`py-3 px-3 text-xs font-extrabold uppercase tracking-wider border-r last:border-r-0 border-blue-200/90 flex items-center justify-between ${
-                          wd.weekend ? "text-indigo-800 bg-indigo-100/45" : "text-blue-950"
+                        className={`py-2 px-2.5 text-[11px] font-extrabold uppercase tracking-wider border-r-[1.5px] last:border-r-0 border-slate-500/80 flex items-center justify-between ${
+                          wd.weekend ? "text-indigo-900 bg-indigo-200/50" : "text-slate-900"
                         }`}
                       >
                         <span>{wd.label}</span>
                         {wd.weekend && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-600" />
                         )}
                       </div>
                     ))}
                   </div>
 
-                  {/* Day Cells */}
+                  {/* Compact Symmetrical Day Cells with Hover Schedule Popovers */}
                   <div className="grid grid-cols-7">
                     {gridCells.map((cell, idx) => {
                       const dayItems = itemsByDay.get(cell.ymd) || [];
@@ -925,22 +925,32 @@ export function BillCalendarV2({
                       );
                       const isDropTarget = dragOverYmd === cell.ymd;
                       const isSelected = selectedYmd === cell.ymd;
-                      const isWeekend = idx % 7 === 0 || idx % 7 === 6;
+                      const col = idx % 7;
+                      const row = Math.floor(idx / 7);
+                      const totalRows = Math.ceil(gridCells.length / 7);
+                      const isWeekend = col === 0 || col === 6;
                       const hasOverdue = dayItems.some(
                         (i) => i.dateYmd < todayYmd
                       );
-                      const maxVisible = viewMode === "week" ? 8 : 3;
+                      const maxVisible = viewMode === "week" ? 6 : 1;
                       const visibleDayItems = dayItems.slice(0, maxVisible);
                       const hiddenCount = dayItems.length - visibleDayItems.length;
                       const heatPct =
                         dayTotal > 0 && visibleStats.maxDayTotal > 0
                           ? Math.max(
-                              16,
+                              18,
                               Math.round(
                                 (dayTotal / visibleStats.maxDayTotal) * 100
                               )
                             )
                           : 0;
+
+                      const popoverHorizontal =
+                        col >= 4 ? "right-0" : "left-0";
+                      const popoverVertical =
+                        row >= totalRows - 2 && viewMode === "month"
+                          ? "bottom-full mb-1.5"
+                          : "top-full mt-1.5";
 
                       return (
                         <div
@@ -975,30 +985,30 @@ export function BillCalendarV2({
                             }
                           }}
                           className={`v2-cal-cell ${
-                            viewMode === "week" ? "min-h-[250px]" : "min-h-[126px]"
-                          } p-2 flex flex-col gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2563EB] ${
+                            viewMode === "week" ? "min-h-[190px]" : "min-h-[78px]"
+                          } p-1.5 flex flex-col gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#2563EB] ${
                             isSelected ? "v2-cal-cell-selected" : ""
                           } ${
                             isDropTarget
                               ? "bg-blue-100/90 ring-2 ring-inset ring-[#2563EB]"
                               : cell.isToday
-                              ? "bg-blue-50/60"
+                              ? "bg-blue-50/75"
                               : cell.inCurrentMonth
                               ? isWeekend
-                                ? "bg-slate-50/55 hover:bg-blue-50/35"
-                                : "bg-white hover:bg-blue-50/35"
-                              : "bg-slate-100/65 text-slate-400"
+                                ? "bg-indigo-50/35 hover:bg-blue-50/55"
+                                : "bg-white hover:bg-blue-50/55"
+                              : "bg-slate-100/80 text-slate-400"
                           }`}
                         >
-                          {/* Top row: Day badge + Daily total pill */}
+                          {/* Top row: Day badge + Compact total or count pill */}
                           <div className="flex items-center justify-between gap-1">
                             <div className="flex items-center gap-1">
                               <span
-                                className={`inline-flex items-center justify-center min-w-[27px] h-[27px] px-1.5 rounded-full text-xs font-extrabold transition ${
+                                className={`inline-flex items-center justify-center min-w-[23px] h-[23px] px-1 rounded-full text-[11px] font-extrabold transition ${
                                   cell.isToday
-                                    ? "bg-gradient-to-br from-[#2563EB] to-[#4F46E5] text-white shadow-sm ring-2 ring-blue-200"
+                                    ? "bg-gradient-to-br from-[#2563EB] to-indigo-600 text-white shadow-sm ring-2 ring-blue-300"
                                     : isSelected
-                                    ? "bg-blue-100 text-[#1d5be0] border border-blue-300"
+                                    ? "bg-blue-100 text-[#1d5be0] border border-blue-500"
                                     : cell.inCurrentMonth
                                     ? "text-slate-900"
                                     : "text-slate-400"
@@ -1014,33 +1024,36 @@ export function BillCalendarV2({
                               )}
                             </div>
 
-                            {dayTotal > 0 && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[10px] font-extrabold text-[#1d5be0] tabular-nums whitespace-nowrap">
+                            {dayTotal > 0 ? (
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-400 text-[9px] font-extrabold text-[#1d5be0] tabular-nums whitespace-nowrap">
                                 {formatMoneyINR(dayTotal)}
                               </span>
-                            )}
+                            ) : dayItems.length > 0 ? (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-400 text-[9px] font-extrabold text-amber-900 whitespace-nowrap">
+                                {dayItems.length} alert{dayItems.length > 1 ? "s" : ""}
+                              </span>
+                            ) : null}
                           </div>
 
-                          {/* Category Accent Dots when multiple items */}
+                          {/* Category Accent Dots */}
                           {dayItems.length > 0 && (
                             <div className="flex items-center gap-1 px-0.5">
                               {dayItems.slice(0, 5).map((it) => (
                                 <span
                                   key={it.key}
-                                  className="w-2 h-2 rounded-full border border-white shadow-xs"
+                                  className="w-2 h-2 rounded-full border border-slate-900/20"
                                   style={{ backgroundColor: getDotColor(it) }}
-                                  title={it.title}
                                 />
                               ))}
-                              {dayItems.length > 5 && (
-                                <span className="text-[9px] font-bold text-slate-500">
-                                  +{dayItems.length - 5}
+                              {hiddenCount > 0 && (
+                                <span className="text-[9px] font-extrabold text-indigo-700 ml-auto">
+                                  +{hiddenCount}
                                 </span>
                               )}
                             </div>
                           )}
 
-                          {/* Draggable Event Pills */}
+                          {/* Compact Draggable Preview Chip */}
                           <div className="space-y-1 flex-1">
                             {visibleDayItems.map((item) => {
                               const isOverdue = item.dateYmd < todayYmd;
@@ -1063,50 +1076,29 @@ export function BillCalendarV2({
                                     setMoveModalItem(item);
                                     setMoveTargetYmd(item.dateYmd);
                                   }}
-                                  className={`w-full text-left px-2 py-1.5 rounded-lg border-[1.5px] text-xs transition cursor-grab active:cursor-grabbing flex items-start gap-1 ${
+                                  className={`w-full text-left px-1.5 py-0.5 rounded-md border text-[10px] transition cursor-grab active:cursor-grabbing flex items-center gap-1 ${
                                     isOverdue
-                                      ? "bg-rose-50 border-rose-300 hover:border-rose-500 text-rose-950"
+                                      ? "bg-rose-50 border-rose-400 text-rose-950"
                                       : item.kind === "bill"
-                                      ? "bg-blue-50/90 border-blue-200 hover:border-[#2563EB] text-slate-900"
-                                      : "bg-amber-50/90 border-amber-200 hover:border-amber-500 text-slate-900"
+                                      ? "bg-blue-50/90 border-blue-400 text-slate-900"
+                                      : "bg-amber-50/90 border-amber-400 text-slate-900"
                                   }`}
-                                  title={`Drag or click to move "${item.title}"`}
                                 >
                                   <GripVertical
-                                    className="w-3 h-3 text-slate-400 shrink-0 mt-0.5"
+                                    className="w-2.5 h-2.5 text-slate-500 shrink-0"
                                     aria-hidden="true"
                                   />
-                                  <div className="min-w-0 flex-1">
-                                    <div className="font-bold truncate leading-tight flex items-center gap-1">
-                                      {item.kind === "bill" ? (
-                                        <Receipt className="w-3 h-3 text-[#2563EB] shrink-0" />
-                                      ) : (
-                                        <Bell className="w-3 h-3 text-amber-700 shrink-0" />
-                                      )}
-                                      <span className="truncate">{item.title}</span>
-                                    </div>
-                                    <div className="text-[10px] font-semibold text-slate-600 truncate">
-                                      {item.amount
-                                        ? formatMoneyINR(item.amount)
-                                        : item.timeLabel}
-                                    </div>
-                                  </div>
+                                  <span className="font-bold truncate flex-1 leading-tight">
+                                    {item.title}
+                                  </span>
                                 </button>
                               );
                             })}
-                            {hiddenCount > 0 && (
-                              <div className="text-[11px] font-extrabold text-[#1d5be0] px-1">
-                                +{hiddenCount} more — tap day
-                              </div>
-                            )}
                           </div>
 
                           {/* Spend-Intensity Heat Micro-Bar */}
                           {heatPct > 0 && (
-                            <div
-                              className="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden mt-auto"
-                              title={`Daily spend intensity: ${formatMoneyINR(dayTotal)}`}
-                            >
+                            <div className="w-full h-1 rounded-full bg-slate-200 overflow-hidden mt-auto">
                               <div
                                 className="h-full rounded-full"
                                 style={{
@@ -1117,6 +1109,79 @@ export function BillCalendarV2({
                                   ),
                                 }}
                               />
+                            </div>
+                          )}
+
+                          {/* Hover / Focus Schedule Preview Card */}
+                          {dayItems.length > 0 && (
+                            <div
+                              role="tooltip"
+                              className={`v2-cal-hover-card hidden md:block p-3 text-left ${popoverHorizontal} ${popoverVertical}`}
+                            >
+                              <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-300">
+                                <span className="text-xs font-extrabold text-slate-900">
+                                  {formatShortDate(cell.ymd)}
+                                </span>
+                                <span className="text-[11px] font-extrabold text-[#1d5be0] tabular-nums">
+                                  {dayTotal > 0
+                                    ? formatMoneyINR(dayTotal)
+                                    : `${dayItems.length} scheduled`}
+                                </span>
+                              </div>
+                              <div className="space-y-1.5 max-h-48 overflow-hidden">
+                                {dayItems.slice(0, 5).map((item) => {
+                                  const isOverdue = item.dateYmd < todayYmd;
+                                  return (
+                                    <div
+                                      key={`hover-${item.key}`}
+                                      className="flex items-start justify-between gap-2 text-[11px]"
+                                    >
+                                      <div className="flex items-start gap-1.5 min-w-0">
+                                        <span
+                                          className="w-2 h-2 rounded-full mt-1 shrink-0"
+                                          style={{
+                                            backgroundColor: getDotColor(item),
+                                          }}
+                                        />
+                                        <div className="min-w-0">
+                                          <div className="font-bold text-slate-900 truncate">
+                                            {item.title}
+                                          </div>
+                                          <div className="text-[10px] text-slate-600">
+                                            {item.kind === "bill"
+                                              ? item.category || "Bill"
+                                              : `${item.alertType || "Alert"} • ${item.timeLabel}`}
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div className="shrink-0 text-right">
+                                        {item.amount ? (
+                                          <div className="font-extrabold text-slate-900 tabular-nums">
+                                            {formatMoneyINR(item.amount)}
+                                          </div>
+                                        ) : (
+                                          <div className="font-bold text-amber-800">
+                                            {item.timeLabel}
+                                          </div>
+                                        )}
+                                        {isOverdue && (
+                                          <span className="text-[9px] font-extrabold text-rose-700">
+                                            Late
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                                {dayItems.length > 5 && (
+                                  <div className="text-[10px] font-bold text-indigo-700 pt-0.5">
+                                    +{dayItems.length - 5} more in Day Inspector
+                                  </div>
+                                )}
+                              </div>
+                              <div className="mt-2 pt-1.5 border-t border-slate-200 text-[10px] font-semibold text-slate-500">
+                                Click date to inspect, mark paid, or add
+                              </div>
                             </div>
                           )}
                         </div>

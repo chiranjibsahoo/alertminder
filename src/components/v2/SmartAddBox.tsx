@@ -178,11 +178,11 @@ export function SmartAddBox({
   return (
     <section
       aria-label="Quick add in one line"
-      className={`v2-card p-4 sm:p-5 border-t-[3px] border-t-[#2563EB] ${className}`}
+      className={`v2-card p-4 sm:p-5 border-t-[4px] border-t-violet-600 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
         <div className="flex items-center gap-2">
-          <span className="w-7 h-7 rounded-xl bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center">
+          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 text-white flex items-center justify-center shadow-xs">
             <Sparkles className="w-4 h-4" />
           </span>
           <h2 className="text-sm font-extrabold text-slate-900">

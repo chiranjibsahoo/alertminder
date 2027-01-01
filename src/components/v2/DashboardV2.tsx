@@ -1760,7 +1760,7 @@ function DashboardV2Inner({
       <div
         className={`${
           fCalm
-            ? "v2-card overflow-hidden"
+            ? "v2-card overflow-hidden border-t-[4px] border-t-[#2563EB]"
             : "premium-card rounded-2xl overflow-hidden animate-fade-up animate-delay-2 border-indigo-200/80"
         } ${fMotion ? "v2-rise" : ""} ${!fWidgetLayout && fMobileQueue ? "order-2 md:order-3" : ""}`}
         style={widgetStyle("today_queue", 2)}
@@ -1768,7 +1768,7 @@ function DashboardV2Inner({
         <div
           className={
             fCalm
-              ? "px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#eff6ff] via-[#eef2ff] to-[#f8fafc] border-b border-[#cbd5e1] flex flex-wrap items-center justify-between gap-2"
+              ? "px-4 sm:px-5 py-3.5 bg-gradient-to-r from-blue-100/80 via-indigo-100/65 to-sky-100/60 border-b-2 border-slate-500 flex flex-wrap items-center justify-between gap-2"
               : "px-4 sm:px-5 py-3.5 bg-gradient-to-r from-[#1E1B4B] via-[#312E81] to-[#1D4ED8] text-white flex flex-wrap items-center justify-between gap-2"
           }
         >
@@ -2156,7 +2156,7 @@ function DashboardV2Inner({
       <div
         className={`${
           fCalm
-            ? "v2-card p-4 sm:p-5"
+            ? "v2-card p-4 sm:p-5 border-t-[4px] border-t-amber-500"
             : "premium-card rounded-2xl p-4 sm:p-5 animate-fade-up animate-delay-3"
         } ${!fWidgetLayout && fMobileQueue ? "order-5" : ""}`}
         style={widgetStyle("quick_alert", 7)}
@@ -2164,9 +2164,9 @@ function DashboardV2Inner({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <span
-              className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+              className={`w-8 h-8 rounded-xl flex items-center justify-center shadow-xs ${
                 fCalm
-                  ? "bg-[#f4f8fd] text-[#1d5be0] border border-[#d5deea]"
+                  ? "bg-gradient-to-br from-amber-500 to-orange-500 text-white"
                   : "bg-amber-100 text-amber-700"
               }`}
             >

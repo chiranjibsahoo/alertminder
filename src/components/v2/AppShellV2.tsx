@@ -216,8 +216,8 @@ function AppShellV2Inner({
       {fIconSidebar ? (
         <aside
           aria-label="Primary navigation"
-          className={`hidden md:flex md:flex-col md:justify-between bg-white border-r border-[#d5deea] shrink-0 sticky top-0 h-screen z-30 transition-[width] duration-200 ease-out ${
-            sidebarExpanded ? "w-64" : "w-[72px]"
+          className={`hidden md:flex md:flex-col md:justify-between bg-gradient-to-b from-white via-blue-50/45 to-indigo-50/55 border-r-2 border-slate-600 shrink-0 sticky top-0 h-screen z-30 transition-[width] duration-200 ease-out ${
+            sidebarExpanded ? "w-64" : "w-[74px]"
           }`}
         >
           <div className={sidebarExpanded ? "p-4 overflow-y-auto" : "py-4 px-2 flex flex-col items-center"}>
@@ -283,20 +283,20 @@ function AppShellV2Inner({
                   onClick={() => setSearchOpen(true)}
                   aria-label="Search everything (Ctrl+K)"
                   title="Search everything (Ctrl+K)"
-                  className={`flex items-center min-h-[44px] w-full rounded-xl font-semibold border border-[#d5deea] bg-[#f4f8fd] hover:bg-blue-50 text-[#10233f] transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                  className={`flex items-center min-h-[44px] w-full rounded-xl font-bold border-[1.5px] border-sky-600/70 bg-gradient-to-r from-sky-50 to-blue-50 hover:from-sky-100 hover:to-blue-100 text-sky-950 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
                     sidebarExpanded
                       ? "justify-between px-3"
                       : "justify-center px-0"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
-                    <Search className="w-4 h-4 text-[#1d5be0] shrink-0" />
+                    <Search className="w-4 h-4 text-sky-700 shrink-0" />
                     {sidebarExpanded && (
                       <span className="truncate text-xs">{t("nav.search")}</span>
                     )}
                   </span>
                   {sidebarExpanded && (
-                    <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-600">
+                    <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-500 text-[10px] font-bold text-slate-700">
                       Ctrl+K
                     </kbd>
                   )}
@@ -308,18 +308,33 @@ function AppShellV2Inner({
                   label: t("nav.dashboard"),
                   active: pathname === "/",
                   icon: LayoutDashboard,
+                  activeClass:
+                    "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white border-[1.5px] border-blue-900 shadow-sm",
+                  idleClass:
+                    "bg-blue-50/70 text-blue-950 border-[1.5px] border-blue-300/90 hover:bg-blue-100/90 hover:border-blue-600",
+                  iconIdle: "text-blue-700",
                 },
                 {
                   href: "/records",
                   label: t("nav.records"),
                   active: pathname.startsWith("/records"),
                   icon: BookOpen,
+                  activeClass:
+                    "bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-[1.5px] border-emerald-900 shadow-sm",
+                  idleClass:
+                    "bg-emerald-50/70 text-emerald-950 border-[1.5px] border-emerald-300/90 hover:bg-emerald-100/90 hover:border-emerald-600",
+                  iconIdle: "text-emerald-700",
                 },
                 {
                   href: "/alerts",
                   label: fPlain ? t("nav.alerts") : alertsNavLabel,
                   active: pathname.startsWith("/alerts"),
                   icon: BellPlus,
+                  activeClass:
+                    "bg-gradient-to-r from-amber-500 to-orange-600 text-white border-[1.5px] border-amber-900 shadow-sm",
+                  idleClass:
+                    "bg-amber-50/80 text-amber-950 border-[1.5px] border-amber-300/90 hover:bg-amber-100/90 hover:border-amber-600",
+                  iconIdle: "text-amber-700",
                 },
                 ...(fBillCalendar
                   ? [
@@ -328,6 +343,11 @@ function AppShellV2Inner({
                         label: t("nav.calendar"),
                         active: pathname.startsWith("/calendar"),
                         icon: Calendar,
+                        activeClass:
+                          "bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-[1.5px] border-indigo-950 shadow-sm",
+                        idleClass:
+                          "bg-indigo-50/75 text-indigo-950 border-[1.5px] border-indigo-300/90 hover:bg-indigo-100/90 hover:border-indigo-600",
+                        iconIdle: "text-indigo-700",
                       },
                     ]
                   : []),
@@ -338,6 +358,11 @@ function AppShellV2Inner({
                         label: t("nav.money"),
                         active: pathname.startsWith("/money"),
                         icon: Calculator,
+                        activeClass:
+                          "bg-gradient-to-r from-cyan-600 to-blue-600 text-white border-[1.5px] border-cyan-950 shadow-sm",
+                        idleClass:
+                          "bg-cyan-50/75 text-cyan-950 border-[1.5px] border-cyan-300/90 hover:bg-cyan-100/90 hover:border-cyan-600",
+                        iconIdle: "text-cyan-700",
                       },
                     ]
                   : []),
@@ -350,17 +375,17 @@ function AppShellV2Inner({
                     aria-label={item.label}
                     aria-current={item.active ? "page" : undefined}
                     title={item.label}
-                    className={`group flex items-center min-h-[44px] rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                    className={`group flex items-center min-h-[44px] rounded-xl font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
                       sidebarExpanded
                         ? "gap-3 px-3"
                         : "justify-center px-0 w-full"
-                    } ${
-                      item.active
-                        ? "bg-[#1d5be0] text-white"
-                        : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
-                    }`}
+                    } ${item.active ? item.activeClass : item.idleClass}`}
                   >
-                    <Icon className="w-5 h-5 shrink-0" />
+                    <Icon
+                      className={`w-5 h-5 shrink-0 ${
+                        item.active ? "text-white" : item.iconIdle
+                      }`}
+                    />
                     {sidebarExpanded && (
                       <span className="truncate">{item.label}</span>
                     )}
@@ -377,14 +402,18 @@ function AppShellV2Inner({
                     aria-expanded={desktopToolsOpen}
                     aria-label="7 Daily Utility Tools"
                     title="7 Daily Utility Tools"
-                    className={`w-full flex items-center justify-between min-h-[44px] px-3 rounded-xl font-semibold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                    className={`w-full flex items-center justify-between min-h-[44px] px-3 rounded-xl font-bold transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
                       isMoreRoute
-                        ? "bg-[#1d5be0] text-white"
-                        : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                        ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-[1.5px] border-violet-950 shadow-sm"
+                        : "bg-violet-50/75 text-violet-950 border-[1.5px] border-violet-300/90 hover:bg-violet-100/90 hover:border-violet-600"
                     }`}
                   >
                     <span className="flex items-center gap-3 truncate">
-                      <Wrench className="w-5 h-5 shrink-0" />
+                      <Wrench
+                        className={`w-5 h-5 shrink-0 ${
+                          isMoreRoute ? "text-white" : "text-violet-700"
+                        }`}
+                      />
                       <span className="truncate">{t("nav.tools")}</span>
                     </span>
                     {desktopToolsOpen ? (
@@ -394,7 +423,7 @@ function AppShellV2Inner({
                     )}
                   </button>
                   {desktopToolsOpen && (
-                    <div className="mt-1 ml-3 pl-2.5 border-l border-[#d5deea] space-y-1">
+                    <div className="mt-1.5 ml-3 pl-2.5 border-l-2 border-violet-400 space-y-1">
                       {DAILY_TOOLS_SUBMENU.map((tool) => {
                         const ToolIcon = tool.icon;
                         const toolActive =
@@ -403,13 +432,17 @@ function AppShellV2Inner({
                           <Link
                             key={tool.id}
                             href={`/tools?tool=${tool.id}`}
-                            className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-xl text-xs font-semibold transition ${
+                            className={`flex items-center gap-2.5 min-h-[40px] px-2.5 rounded-xl text-xs font-bold border transition ${
                               toolActive
-                                ? "bg-[#1d5be0] text-white"
-                                : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                                ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-violet-900"
+                                : "bg-white text-slate-800 border-slate-300 hover:bg-violet-50 hover:border-violet-500"
                             }`}
                           >
-                            <ToolIcon className="w-4 h-4 shrink-0" />
+                            <ToolIcon
+                              className={`w-4 h-4 shrink-0 ${
+                                toolActive ? "text-amber-300" : tool.color
+                              }`}
+                            />
                             <span className="truncate">{tool.label}</span>
                           </Link>
                         );
@@ -423,28 +456,28 @@ function AppShellV2Inner({
                   aria-label="7 Daily Utility Tools"
                   aria-current={isMoreRoute ? "page" : undefined}
                   title="7 Daily Utility Tools"
-                  className={`flex items-center justify-center min-h-[44px] w-full rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                  className={`flex items-center justify-center min-h-[44px] w-full rounded-xl font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
                     isMoreRoute
-                      ? "bg-[#1d5be0] text-white"
-                      : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                      ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-[1.5px] border-violet-950 shadow-sm"
+                      : "bg-violet-50/75 text-violet-800 border-[1.5px] border-violet-300/90 hover:bg-violet-100/90 hover:border-violet-600"
                   }`}
                 >
                   <Wrench className="w-5 h-5 shrink-0" />
                 </Link>
               )}
 
-              {/* Settings & Help (holds Plan, Google Calendar, Mobile App, Help, Switch to Classic) */}
+              {/* Settings & Help */}
               <Link
                 href="/ui/settings"
                 aria-label="Settings and Help"
                 aria-current={isSettingsRoute ? "page" : undefined}
                 title="Settings & Help"
-                className={`flex items-center min-h-[44px] rounded-xl font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                className={`flex items-center min-h-[44px] rounded-xl font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
                   sidebarExpanded ? "gap-3 px-3" : "justify-center px-0 w-full"
                 } ${
                   isSettingsRoute
-                    ? "bg-[#1d5be0] text-white"
-                    : "text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f]"
+                    ? "bg-gradient-to-r from-slate-800 to-slate-900 text-white border-[1.5px] border-slate-950 shadow-sm"
+                    : "bg-slate-100/80 text-slate-800 border-[1.5px] border-slate-400 hover:bg-slate-200/80 hover:border-slate-600"
                 }`}
               >
                 <Settings className="w-5 h-5 shrink-0" />
@@ -458,11 +491,11 @@ function AppShellV2Inner({
                   href="/admin"
                   aria-label="Admin ERP Center"
                   title="Admin ERP Center"
-                  className={`flex items-center min-h-[44px] rounded-xl font-semibold transition text-[#4a5d7a] hover:bg-[#f4f8fd] hover:text-[#10233f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                  className={`flex items-center min-h-[44px] rounded-xl font-bold transition bg-rose-50/80 text-rose-900 border-[1.5px] border-rose-300 hover:bg-rose-100 hover:border-rose-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
                     sidebarExpanded ? "gap-3 px-3" : "justify-center px-0 w-full"
                   }`}
                 >
-                  <Shield className="w-5 h-5 shrink-0" />
+                  <Shield className="w-5 h-5 shrink-0 text-rose-700" />
                   {sidebarExpanded && (
                     <span className="truncate">Admin ERP</span>
                   )}
@@ -823,7 +856,7 @@ function AppShellV2Inner({
       <header
         className={`md:hidden sticky top-0 z-30 px-4 py-2.5 flex items-center justify-between ${
           fCalm
-            ? "bg-white border-b border-[#d5deea] text-[#10233f]"
+            ? "bg-gradient-to-r from-blue-50 via-white to-indigo-50 border-b-2 border-slate-600 text-[#10233f]"
             : "bg-gradient-to-r from-[#1D4ED8] via-[#2563EB] to-[#6D28D9] text-white shadow-md shadow-blue-900/20"
         }`}
       >
@@ -904,21 +937,17 @@ function AppShellV2Inner({
         aria-label="Mobile navigation"
         className={`md:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-3 gap-1.5 py-1.5 px-3 ${
           fCalm
-            ? "bg-white border-t border-[#d5deea]"
+            ? "bg-gradient-to-r from-blue-50/90 via-white to-violet-50/90 border-t-2 border-slate-600"
             : "bg-white/98 backdrop-blur-md border-t border-indigo-200/80 shadow-[0_-6px_24px_rgba(79,70,229,0.12)]"
         }`}
       >
         <Link
           href="/"
           onClick={() => setMoreOpen(false)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition border-[1.5px] ${
             pathname === "/" && !moreOpen
-              ? fCalm
-                ? "bg-[#1d5be0] text-white font-bold"
-                : "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white font-extrabold shadow-sm"
-              : fCalm
-              ? "text-[#4a5d7a] font-semibold"
-              : "text-blue-700 bg-blue-50/50 font-bold"
+              ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white border-blue-900 font-extrabold shadow-sm"
+              : "text-blue-900 bg-blue-50/75 border-blue-300 font-bold"
           }`}
         >
           <LayoutDashboard className="w-4 h-4 mb-0.5" />
@@ -928,14 +957,10 @@ function AppShellV2Inner({
         <Link
           href="/alerts"
           onClick={() => setMoreOpen(false)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition border-[1.5px] ${
             pathname.startsWith("/alerts") && !moreOpen
-              ? fCalm
-                ? "bg-[#1d5be0] text-white font-bold"
-                : "bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold shadow-sm"
-              : fCalm
-              ? "text-[#4a5d7a] font-semibold"
-              : "text-amber-800 bg-amber-50/60 font-bold"
+              ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white border-amber-900 font-extrabold shadow-sm"
+              : "text-amber-950 bg-amber-50/80 border-amber-300 font-bold"
           }`}
         >
           <BellPlus className="w-4 h-4 mb-0.5" />
@@ -945,17 +970,15 @@ function AppShellV2Inner({
         <button
           type="button"
           onClick={() => setMoreOpen((v) => !v)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition cursor-pointer ${
+          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition cursor-pointer border-[1.5px] ${
             moreOpen ||
             isMoreRoute ||
             isSettingsRoute ||
-            pathname.startsWith("/records")
-              ? fCalm
-                ? "bg-[#1d5be0] text-white font-bold"
-                : "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-extrabold shadow-sm"
-              : fCalm
-              ? "text-[#4a5d7a] font-semibold"
-              : "text-violet-800 bg-violet-50/60 font-bold"
+            pathname.startsWith("/records") ||
+            pathname.startsWith("/calendar") ||
+            pathname.startsWith("/money")
+              ? "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-violet-900 font-extrabold shadow-sm"
+              : "text-violet-950 bg-violet-50/80 border-violet-300 font-bold"
           }`}
         >
           <Grid className="w-4 h-4 mb-0.5" />

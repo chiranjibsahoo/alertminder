@@ -83,7 +83,7 @@ export default function V2SettingsAndHelpPage() {
 
       {/* Phase 4 Item 4: Themes & Dark Mode with Visual Mini-Previews */}
       {fThemes && (
-        <section className="v2-card rounded-[20px] p-5 space-y-4 bg-white border border-[#d5deea]">
+        <section className="v2-card rounded-[20px] p-5 space-y-4 bg-white border border-[#d5deea] border-t-[4px] border-t-indigo-600">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold text-[#10233f] flex items-center gap-2">
@@ -220,7 +220,7 @@ export default function V2SettingsAndHelpPage() {
 
       {/* Phase 4 Item 27: Languages (English & Hindi) */}
       {fLanguages && (
-        <section className="v2-card rounded-[20px] p-5 space-y-3 bg-white border border-[#d5deea]">
+        <section className="v2-card rounded-[20px] p-5 space-y-3 bg-white border border-[#d5deea] border-t-[4px] border-t-cyan-600">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold text-[#10233f] flex items-center gap-2">
@@ -280,7 +280,7 @@ export default function V2SettingsAndHelpPage() {
 
       {/* Plan Management */}
       {user && user.role !== "admin" && (
-        <section className="v2-card rounded-[20px] p-5 space-y-3 bg-white border border-[#d5deea]">
+        <section className="v2-card rounded-[20px] p-5 space-y-3 bg-white border border-[#d5deea] border-t-[4px] border-t-emerald-600">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-extrabold text-[#10233f]">
@@ -353,7 +353,7 @@ export default function V2SettingsAndHelpPage() {
 
       {/* Google Calendar Sync */}
       {user && (
-        <section className="v2-card rounded-[20px] p-5 bg-white border border-[#d5deea] flex flex-wrap items-center justify-between gap-3">
+        <section className="v2-card rounded-[20px] p-5 bg-white border border-[#d5deea] border-t-[4px] border-t-[#2563EB] flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Calendar className="w-5 h-5 text-[#1d5be0]" />
@@ -396,7 +396,7 @@ export default function V2SettingsAndHelpPage() {
 
       {/* Mobile App Downloads */}
       {platform !== "apk" && (
-        <section className="v2-card rounded-[20px] p-5 bg-white border border-[#d5deea] flex flex-wrap items-center justify-between gap-3">
+        <section className="v2-card rounded-[20px] p-5 bg-white border border-[#d5deea] border-t-[4px] border-t-violet-600 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-base font-extrabold text-[#10233f] flex items-center gap-2">
               <Smartphone className="w-5 h-5 text-[#1d5be0]" />

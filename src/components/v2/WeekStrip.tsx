@@ -83,19 +83,18 @@ export function WeekStrip({
   return (
     <section
       aria-label="Next 7 days schedule"
-      className={`v2-card p-4 sm:p-5 ${className}`}
+      className={`v2-card p-4 sm:p-5 border-t-[4px] border-t-cyan-600 ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
-          <CalendarDays
-            className="w-4 h-4 text-[#1d5be0] shrink-0"
-            aria-hidden="true"
-          />
+          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-600 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <CalendarDays className="w-4 h-4" aria-hidden="true" />
+          </span>
           <h2 className="text-sm font-extrabold text-[#10233f]">
             Next 7 days
           </h2>
-          <span className="text-sm font-bold text-[#4a5d7a] tabular-nums">
-            &bull; {formatMoneyINR(totalAmount)}
+          <span className="px-2.5 py-0.5 rounded-full bg-cyan-50 border border-cyan-600/50 text-xs font-extrabold text-cyan-950 tabular-nums">
+            {formatMoneyINR(totalAmount)}
           </span>
         </div>
 

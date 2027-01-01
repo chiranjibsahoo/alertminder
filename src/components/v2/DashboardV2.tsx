@@ -24,6 +24,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
 import { AlertHistoryModal } from "@/components/AlertHistoryModal";
 import { AlertHistoryModalV2 } from "@/components/v2/AlertHistoryModalV2";
+import { BorderedCategoryDonut } from "@/components/v2/MoneyViewV2";
 import { CountUpNumber } from "@/components/v2/CountUpNumber";
 import { SkyScene, useDeviceSkyClock } from "@/components/v2/SkyScene";
 import { SmartAddBox } from "@/components/v2/SmartAddBox";
@@ -140,6 +141,7 @@ export function DashboardV2(props: DashboardV2Props) {
       fTickUndo={fTickUndo}
       fMotion={fMotion}
       fSmartAdd={fSmartAdd}
+      fMoneyView={fMoneyView}
     />
   );
 }
@@ -160,6 +162,7 @@ function DashboardV2Inner({
   fTickUndo,
   fMotion,
   fSmartAdd,
+  fMoneyView,
 }: DashboardV2Props & {
   fLoading: boolean;
   fSummary: boolean;
@@ -173,6 +176,7 @@ function DashboardV2Inner({
   fTickUndo: boolean;
   fMotion: boolean;
   fSmartAdd: boolean;
+  fMoneyView: boolean;
 }) {
   const {
     user,
@@ -528,6 +532,25 @@ function DashboardV2Inner({
           throw new Error("Save failed");
         }
 
+        // Record real V2 payment history when marking a bill paid
+        if (fMoneyView && item.kind === "bill") {
+          const bill = reminders.find((r) => r.id === item.id);
+          if (bill) {
+            void fetch("/api/v2/payments", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                reminder_id: bill.id,
+                title: bill.title,
+                category: bill.category,
+                amount: Number(bill.amount || 0),
+                due_date: bill.due_date,
+              }),
+              keepalive,
+            }).catch(() => {});
+          }
+        }
+
         if (!keepalive) {
           await fetchSyncedData();
           setOptimisticDoneKeys((prev) => {
@@ -551,7 +574,7 @@ function DashboardV2Inner({
         }
       }
     },
-    [fetchSyncedData, notify]
+    [fetchSyncedData, notify, fMoneyView, reminders]
   );
 
   // Flush any pending undo commits immediately if the user closes or leaves the page
@@ -789,6 +812,32 @@ function DashboardV2Inner({
     ...monthlyForecast.map((m) => m.amount || m.count * 1000),
     1
   );
+
+  // Current month category split for Money View dashboard card (Phase 3 Item 13)
+  const currentMonthMoney = useMemo(() => {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const monthBills = activeReminders.filter((r) => r.due_date.startsWith(ym));
+    const palette = ["#2563EB", "#7C3AED", "#059669", "#D97706", "#0891B2", "#E11D48"];
+    const byCat = new Map<string, number>();
+    let total = 0;
+    for (const r of monthBills) {
+      const cat = displayCategoryName(r.category);
+      const amt = Number(r.amount || 0);
+      byCat.set(cat, (byCat.get(cat) || 0) + amt);
+      total += amt;
+    }
+    const slices = Array.from(byCat.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([label, amount], idx) => ({
+        label,
+        amount,
+        color: palette[idx % palette.length],
+      }));
+    const monthLabel = now.toLocaleDateString("en-IN", { month: "long" });
+    return { monthLabel, total, slices };
+  }, [activeReminders]);
 
   const handleQuickAlertSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1289,7 +1338,7 @@ function DashboardV2Inner({
           )}
         </div>
 
-        {/* 2. 6-Month Bar Chart View */}
+        {/* 2. Money View Card (Phase 3 Item 13) OR 6-Month Bar Chart View */}
         <div
           className={`${fPlain ? "lg:col-span-6" : "lg:col-span-4"} ${
             fCalm
@@ -1304,19 +1353,23 @@ function DashboardV2Inner({
               }`}
             >
               <BarChart3
-                className={`w-4 h-4 ${fCalm ? "text-[#1d5be0]" : "text-emerald-600"}`}
+                className={`w-4 h-4 ${fCalm ? "text-emerald-600" : "text-emerald-600"}`}
               />
-              <span>6-Month Schedule Chart</span>
+              <span>
+                {fMoneyView
+                  ? `Money View (${currentMonthMoney.monthLabel})`
+                  : "6-Month Schedule Chart"}
+              </span>
             </span>
             <Link
-              href="/records"
+              href={fMoneyView ? "/money" : "/records"}
               className={
                 fCalm
-                  ? "text-xs font-bold text-[#1d5be0] hover:underline"
+                  ? "text-xs font-bold text-[#2563EB] hover:underline"
                   : "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold hover:bg-emerald-200"
               }
             >
-              Details &rarr;
+              {fMoneyView ? "Full report →" : "Details →"}
             </Link>
           </div>
 
@@ -1326,6 +1379,11 @@ function DashboardV2Inner({
             <div className="my-2 text-sm text-[#b3261e] font-semibold">
               Chart unavailable right now.
             </div>
+          ) : fMoneyView ? (
+            <BorderedCategoryDonut
+              slices={currentMonthMoney.slices}
+              total={currentMonthMoney.total}
+            />
           ) : (
             <div
               className={`grid grid-cols-6 gap-2 items-end h-32 pt-3 ${

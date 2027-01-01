@@ -603,12 +603,26 @@ function RecordsV2Inner({
   };
 
   const handleMarkPaid = async (id: string) => {
+    const billBefore = reminders.find((r) => r.id === id);
     const res = await fetch("/api/reminders", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, action: "mark_paid" }),
     });
     if (res.ok) {
+      if (billBefore) {
+        void fetch("/api/v2/payments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reminder_id: billBefore.id,
+            title: billBefore.title,
+            category: billBefore.category,
+            amount: Number(billBefore.amount || 0),
+            due_date: billBefore.due_date,
+          }),
+        }).catch(() => {});
+      }
       const data = await res.json();
       notify(data.message || "Marked Paid!");
       fetchRecords();

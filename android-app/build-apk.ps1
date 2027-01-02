@@ -61,8 +61,10 @@ function New-BrandIcon([int]$Size, [string]$OutPath) {
   $bmp.Dispose()
 }
 
+$Icon180 = Join-Path $IconsDir "apple-touch-icon.png"
 $Icon192 = Join-Path $IconsDir "icon-192.png"
 $Icon512 = Join-Path $IconsDir "icon-512.png"
+New-BrandIcon -Size 180 -OutPath $Icon180
 New-BrandIcon -Size 192 -OutPath $Icon192
 New-BrandIcon -Size 512 -OutPath $Icon512
 
@@ -128,15 +130,25 @@ New-Item -ItemType Directory -Force -Path $PwaStage, (Join-Path $PwaStage "icons
 Copy-Item (Join-Path $ProjectRoot "public\manifest.webmanifest") $PwaStage -Force
 Copy-Item (Join-Path $ProjectRoot "public\sw.js") $PwaStage -Force
 Copy-Item (Join-Path $ProjectRoot "public\logo.svg") $PwaStage -Force
+Copy-Item $Icon180 (Join-Path $PwaStage "icons\apple-touch-icon.png") -Force
 Copy-Item $Icon192 (Join-Path $PwaStage "icons\icon-192.png") -Force
 Copy-Item $Icon512 (Join-Path $PwaStage "icons\icon-512.png") -Force
 
 @"
-AlertMinder — Installable PWA Package
+AlertMinder v2.0 — Installable iPhone (iOS) & Desktop/Android PWA Package
 Developed by E-Creation IT Solution
-=====================================
-1. Open your deployed AlertMinder URL (or http://localhost:3000) in Chrome / Edge / Safari.
-2. Click 'Install App' in the address bar (or Share -> Add to Home Screen on iOS).
+========================================================================
+Live App URL: https://alertminder.vercel.app
+
+iPhone / iPad (iOS Safari):
+1. Open https://alertminder.vercel.app in Safari.
+2. Tap the Share button (square with upward arrow) at the bottom bar.
+3. Tap 'Add to Home Screen' -> 'Add'.
+4. Launch AlertMinder full-screen from your Home Screen with the same synced account.
+
+Android / Desktop Chrome or Edge:
+1. Open https://alertminder.vercel.app in Chrome / Edge.
+2. Tap 'Install App' in the browser address bar or menu.
 3. Sign in with the exact same User Email ID & Password used on Desktop or Android APK.
 "@ | Set-Content -Path (Join-Path $PwaStage "README-PWA-INSTALL.txt") -Encoding UTF8
 

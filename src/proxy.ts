@@ -18,6 +18,9 @@ export function proxy(request: NextRequest) {
     pathname === "/logo.svg" ||
     pathname === "/favicon.ico" ||
     pathname === "/legal" ||
+    // UI-V2 START
+    pathname.startsWith("/ui/") ||
+    // UI-V2 END
     pathname.startsWith("/apk-qr/") ||
     pathname.startsWith("/auth/")
   ) {

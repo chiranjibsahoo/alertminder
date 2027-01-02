@@ -1,14 +1,23 @@
 {
+  "id": "/",
   "name": "AlertMinder — Smart Alerts. Daily Tools.",
   "short_name": "AlertMinder",
-  "description": "Synced Personal Bill Reminders, Quick Exact-Time Alerts & 7 Daily Utility Tools.",
+  "description": "Synced Personal Bill Reminders, Quick Exact-Time Alerts, Bill Calendar, Money View & 7 Daily Utility Tools.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
   "background_color": "#F8FAFC",
   "theme_color": "#2563EB",
+  "categories": ["finance", "productivity", "utilities"],
   "icons": [
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
@@ -25,6 +34,32 @@
       "src": "/logo.svg",
       "sizes": "any",
       "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's Dashboard",
+      "short_name": "Today",
+      "url": "/",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Bill Calendar",
+      "short_name": "Calendar",
+      "url": "/calendar",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Quick Alerts",
+      "short_name": "Alerts",
+      "url": "/alerts",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Money View",
+      "short_name": "Money",
+      "url": "/money",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

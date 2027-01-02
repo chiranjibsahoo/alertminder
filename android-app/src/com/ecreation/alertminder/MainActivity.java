@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -32,7 +33,7 @@ import android.widget.TextView;
 import java.util.HashMap;
 import java.util.Map;
 
-public class MainActivity extends Activity implements View.OnClickListener, DialogInterface.OnClickListener {
+public class MainActivity extends Activity implements View.OnClickListener, DialogInterface.OnClickListener, DownloadListener {
     private static final String PREFS_NAME = "AlertMinderPrefs";
     private static final String KEY_SERVER_URL = "server_url";
     private static final int FILE_CHOOSER_REQ = 1001;
@@ -101,7 +102,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Dial
         errorOverlay.setVisibility(View.GONE);
         Map<String, String> headers = new HashMap<String, String>();
         headers.put("X-Client-Platform", "apk");
-        webView.loadUrl(getSavedServerUrl() + "/login", headers);
+        webView.loadUrl(getSavedServerUrl() + "/", headers);
     }
 
     WebView getWebView() { return webView; }
@@ -119,7 +120,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Dial
         settings.setAllowFileAccess(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " AlertMinderAPK/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " AlertMinderAPK/2.0");
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
@@ -127,6 +128,7 @@ public class MainActivity extends Activity implements View.OnClickListener, Dial
 
         webView.setWebViewClient(new AppWebViewClient(this));
         webView.setWebChromeClient(new AppWebChromeClient(this));
+        webView.setDownloadListener(this);
     }
 
     private LinearLayout buildOfflineConfigView() {
@@ -217,6 +219,14 @@ public class MainActivity extends Activity implements View.OnClickListener, Dial
             pendingCameraUri = null;
         }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception ignored) {
+        }
     }
 
     @Override

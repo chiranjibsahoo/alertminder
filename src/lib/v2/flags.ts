@@ -1,0 +1,60 @@
+export const UI_COOKIE = "am_ui";
+
+export type UiMode = "classic" | "v2";
+
+// Turn a single item off by setting it to false.
+// Keep every item false until it has been built and tested.
+export const V2_FEATURES = {
+  // Phase 1: fixes
+  loadingState: true, // F1
+  summaryLayout: true, // F2
+  shortDates: true, // F3
+  fullOverlay: true, // F4
+  alertTimeFix: true, // F5
+  mobileQueueFirst: true, // F6
+  plainLabels: true, // F7
+  // Phase 2: new look
+  skyScene: true, // 1 and 8
+  iconSidebar: true, // 2
+  frostedCards: true, // 3
+  weekStrip: true, // 6
+  tickUndo: true, // 7
+  cardMotion: true, // 9
+  // Phase 3: daily use
+  smartAdd: true, // 11
+  billCalendar: true, // 12
+  moneyView: true, // 13
+  lateSnooze: true, // 14
+  repeatReminders: true, // 21
+  backupExport: true, // 28
+  // Phase 4: extras
+  themes: true, // 4
+  widgetLayout: true, // 5
+  pageTurn: true, // 10
+  journey: true, // 15
+  onTimeRecord: true, // 16
+  subscriptions: true, // 17
+  pinnedNotes: true, // 18
+  monthlyReview: true, // 19
+  focusTimer: true, // 20
+  upiPay: true, // 22
+  recordFiles: true, // 25
+  commandSearch: true, // 26
+  languages: true, // 27
+  // Phase 5: needs a decision first
+  whatsapp: false, // 23
+  familySharing: false, // 24
+};
+
+export type V2Feature = keyof typeof V2_FEATURES;
+
+export function resolveUiMode(cookieValue: string | undefined): UiMode {
+  // Master switch. Anything other than "true" means Classic for everyone.
+  if (process.env.UI_V2_ENABLED !== "true") return "classic";
+  if (cookieValue === "v2" || cookieValue === "classic") return cookieValue;
+  return process.env.UI_DEFAULT === "v2" ? "v2" : "classic";
+}
+
+export function isOn(mode: UiMode, feature: V2Feature): boolean {
+  return mode === "v2" && V2_FEATURES[feature];
+}

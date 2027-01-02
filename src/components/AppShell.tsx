@@ -30,7 +30,6 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
-import { GlobalFooter } from "@/components/GlobalFooter";
 import { GoogleCalendarConnectModal } from "@/components/GoogleCalendarConnectModal";
 
 const DAILY_TOOLS_SUBMENU = [
@@ -58,7 +57,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     user,
     quota,
     platform,
-    security,
     downloads,
     canInstallPwa,
     triggerPwaInstall,
@@ -423,12 +421,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
           {children}
         </main>
-        <div className="pb-16 md:pb-0">
-          <GlobalFooter
-            developerName={security?.developer_credit_name}
-            developerUrl={security?.developer_credit_url}
-          />
-        </div>
       </div>
 
       {/* POCKET-FRIENDLY VIBRANT 3-TAB MOBILE BOTTOM BAR */}

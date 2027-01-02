@@ -35,7 +35,6 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
-import { GlobalFooter } from "@/components/GlobalFooter";
 import { GoogleCalendarConnectModal } from "@/components/GoogleCalendarConnectModal";
 import { CommandSearchModal } from "@/components/v2/CommandSearchModal";
 import { useV2, useV2Prefs } from "@/components/v2/UiProvider";
@@ -100,7 +99,7 @@ function AppShellV2Inner({
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  const { t, resolvedTheme } = useV2Prefs();
+  const { t } = useV2Prefs();
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [gcalModalOpen, setGcalModalOpen] = useState(false);
@@ -156,7 +155,6 @@ function AppShellV2Inner({
     user,
     quota,
     platform,
-    security,
     downloads,
     canInstallPwa,
     triggerPwaInstall,
@@ -953,13 +951,6 @@ function AppShellV2Inner({
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-6xl w-full mx-auto">
           {children}
         </main>
-        <div className="pb-16 md:pb-0">
-          <GlobalFooter
-            developerName={security?.developer_credit_name}
-            developerUrl={security?.developer_credit_url}
-            dark={resolvedTheme === "dark"}
-          />
-        </div>
       </div>
 
       {/* 3-TAB MOBILE BOTTOM BAR */}

@@ -11,7 +11,6 @@ import {
   Smartphone,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { GlobalFooter } from "@/components/GlobalFooter";
 
 interface QrStatusResponse {
   allowed: boolean;
@@ -177,8 +176,6 @@ export default function OneTimeApkQrScanPage() {
           </div>
         </div>
       </div>
-
-      <GlobalFooter />
     </div>
   );
 }

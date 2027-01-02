@@ -10,18 +10,14 @@ import {
   EyeOff,
   Lock,
   Mail,
-  MonitorSmartphone,
-  Shield,
-  Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { detectClientPlatform, useAuth } from "@/components/AuthProvider";
-import { GlobalFooter } from "@/components/GlobalFooter";
 
 function UserLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refreshSession, notify, security } = useAuth();
+  const { refreshSession, notify } = useAuth();
 
   const verified = searchParams.get("verified") === "1";
   const verifiedEmail = searchParams.get("email") || "";
@@ -81,156 +77,104 @@ function UserLoginContent() {
       router.push(data.user.role === "admin" ? "/admin" : "/");
       router.refresh();
     } catch {
-      setErrorMsg(
-        "Unable to reach server. Please ensure AlertMinder server is running and try again."
-      );
+      setErrorMsg("Unable to reach server. Please try again.");
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between">
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border-2 border-indigo-200/90 bg-white animate-fade-up">
-          {/* Left Vibrant Multi-Color Hero Showcase */}
-          <div className="lg:col-span-5 bg-gradient-to-br from-[#1D4ED8] via-[#4F46E5] to-[#7C3AED] p-7 sm:p-8 text-white flex flex-col justify-between relative overflow-hidden">
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-semibold mb-6">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>Synced Web + Mobile APK</span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
-                Never Miss a Bill, Renewal, or Meeting.
-              </h1>
-              <p className="text-blue-100 text-xs sm:text-sm mt-3 leading-relaxed">
-                Sign in with your single synced AlertMinder ID across Desktop
-                Web, PWA, and Android Mobile App.
-              </p>
-            </div>
+    <div className="min-h-[100dvh] flex items-center justify-center p-4 bg-slate-50">
+      <div className="w-full max-w-sm rounded-2xl bg-white border-2 border-slate-300 shadow-lg p-6">
+        <div className="flex flex-col items-center text-center mb-5">
+          <BrandLogo size={38} compact showTagline={false} />
+          <h1 className="mt-2.5 text-lg font-extrabold text-slate-900 tracking-tight">
+            AlertMinder
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">Sign in to your account</p>
+        </div>
 
-            <div className="relative z-10 mt-8 space-y-3 text-xs text-blue-100">
-              <div className="flex items-center gap-2.5 bg-white/10 rounded-xl p-3 border border-white/15">
-                <MonitorSmartphone className="w-5 h-5 text-amber-300 shrink-0" />
-                <span>
-                  100% Real-Time Cloud Sync between Desktop &amp; Mobile APK
-                </span>
-              </div>
-              <div className="text-[11px] text-blue-200/90">
-                Accounts are provisioned by your Administrator with email
-                verification.
-              </div>
+        {verified && (
+          <div className="mb-3.5 p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <span>Email verified. You can sign in below.</span>
+          </div>
+        )}
+
+        {(verifyError || blockedMsg || errorMsg) && (
+          <div className="mb-3.5 p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs font-semibold flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{errorMsg || blockedMsg || verifyError}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5 text-sm">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Login ID / Email
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoComplete="username"
+                placeholder="Enter email or login ID"
+                className="w-full pl-9 pr-3 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/20 text-sm transition"
+              />
             </div>
           </div>
 
-          {/* Right Login Form */}
-          <div className="lg:col-span-7 p-6 sm:p-9 flex flex-col justify-center bg-white">
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200">
-              <BrandLogo size={40} />
-              <Link
-                href="/admin/login"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold transition"
-              >
-                <Shield className="w-3.5 h-3.5 text-[#2563EB]" />
-                <span>Admin Login</span>
-              </Link>
-            </div>
-
-            <h2 className="text-xl font-extrabold text-slate-900">
-              User Portal &amp; App Sign In
-            </h2>
-            <p className="text-xs text-slate-600 mt-1 mb-5">
-              Enter your registered Login ID and Password below.
-            </p>
-
-            {verified && (
-              <div className="mb-4 p-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 text-xs flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <strong>Email Verified Successfully!</strong> Your Login ID
-                  &amp; Password have been activated and sent to your email. You
-                  may sign in below.
-                </div>
-              </div>
-            )}
-
-            {(verifyError || blockedMsg || errorMsg) && (
-              <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-xs font-semibold flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                <div>{errorMsg || blockedMsg || verifyError}</div>
-              </div>
-            )}
-
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-4 text-sm p-4 sm:p-5 rounded-2xl bg-slate-50/80 border-2 border-slate-200"
-            >
-              <div>
-                <label className="block text-xs font-extrabold text-slate-800 mb-1.5">
-                  Login ID / Registered Email *
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
-                  <input
-                    type="text"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    autoComplete="username"
-                    placeholder="Enter your Login ID or Email"
-                    className="w-full pl-10 pr-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-slate-900 font-semibold placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-blue-500/20 text-sm transition"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-extrabold text-slate-800 mb-1.5">
-                  Password *
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    autoComplete="current-password"
-                    placeholder="Enter your Password"
-                    className="w-full pl-10 pr-11 py-3 rounded-xl border-2 border-slate-400 bg-white text-slate-900 font-semibold placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-blue-500/20 text-sm transition"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-2.5 p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 cursor-pointer transition"
-                    title={showPassword ? "Hide Password" : "Show Password"}
-                    aria-label={showPassword ? "Hide Password" : "Show Password"}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                placeholder="Enter password"
+                className="w-full pl-9 pr-10 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/20 text-sm transition"
+              />
               <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-lg shadow-blue-600/25 transition cursor-pointer disabled:opacity-60"
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-[#2563EB] cursor-pointer transition"
+                title={showPassword ? "Hide Password" : "Show Password"}
+                aria-label={showPassword ? "Hide Password" : "Show Password"}
               >
-                {submitting
-                  ? "Verifying Access..."
-                  : "Sign In to Synced Workspace"}
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
               </button>
-            </form>
+            </div>
           </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-sm transition cursor-pointer disabled:opacity-60"
+          >
+            {submitting ? "Signing in..." : "Sign In"}
+          </button>
+        </form>
+
+        <div className="mt-4 pt-3.5 border-t border-slate-200 text-center">
+          <Link
+            href="/admin/login"
+            className="text-xs font-semibold text-slate-500 hover:text-[#2563EB] transition"
+          >
+            Admin Login
+          </Link>
         </div>
       </div>
-
-      <GlobalFooter
-        developerName={security?.developer_credit_name}
-        developerUrl={security?.developer_credit_url}
-      />
     </div>
   );
 }
@@ -239,8 +183,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">
-          Loading Secure Login...
+        <div className="min-h-[100dvh] flex items-center justify-center text-sm text-slate-500 bg-slate-50">
+          Loading...
         </div>
       }
     >

@@ -2,7 +2,6 @@ import React from "react";
 import Link from "next/link";
 import { ArrowLeft, Lock, Scale, ShieldCheck } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { GlobalFooter } from "@/components/GlobalFooter";
 
 export default function LegalDisclaimerPage() {
   const devName =
@@ -80,8 +79,6 @@ export default function LegalDisclaimerPage() {
           </section>
         </div>
       </div>
-
-      <GlobalFooter developerName={devName} developerUrl={devUrl} />
     </div>
   );
 }

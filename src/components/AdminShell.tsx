@@ -26,13 +26,12 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAuth } from "@/components/AuthProvider";
-import { GlobalFooter } from "@/components/GlobalFooter";
 
 type AdminMenuGroupId = "users_plans" | "email_templates" | "app_security";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, security, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   // All main accordion groups start MINIMIZED (collapsed) by default until clicked!
@@ -349,12 +348,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-7xl w-full mx-auto">
           {children}
         </main>
-        <div className="pb-16 lg:pb-0">
-          <GlobalFooter
-            developerName={security?.developer_credit_name}
-            developerUrl={security?.developer_credit_url}
-          />
-        </div>
       </div>
 
       {/* MOBILE QUICK-OPEN ADMIN BOTTOM BAR */}

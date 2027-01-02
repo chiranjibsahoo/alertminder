@@ -394,34 +394,54 @@ export default function V2SettingsAndHelpPage() {
         </section>
       )}
 
-      {/* Mobile App Downloads */}
+      {/* Mobile App Downloads (Android APK + iPhone iOS PWA) */}
       {platform !== "apk" && (
-        <section className="v2-card rounded-[20px] p-5 bg-white border border-[#d5deea] border-t-[4px] border-t-violet-600 flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <h2 className="text-base font-extrabold text-[#10233f] flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-[#1d5be0]" />
-              <span>Pocket Mobile App</span>
-            </h2>
-            <p className="text-sm text-[#4a5d7a]">
-              Install the Android APK or Web App using the same synced login.
-            </p>
+        <section className="v2-card rounded-[20px] p-5 bg-white border border-[#d5deea] border-t-[4px] border-t-violet-600 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="text-base font-extrabold text-[#10233f] flex items-center gap-2">
+                <Smartphone className="w-5 h-5 text-[#1d5be0]" />
+                <span>Pocket Mobile App (Android APK &amp; iPhone PWA)</span>
+              </h2>
+              <p className="text-sm text-[#4a5d7a]">
+                Install the signed Android APK v2.0 or add AlertMinder as a standalone iPhone App using the same synced login.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={apkHref}
+                download
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-2xl bg-[#1d5be0] hover:bg-[#1748b8] text-white text-sm font-bold"
+              >
+                <Download className="w-4 h-4" />
+                <span>Get Android APK (v2.0)</span>
+              </a>
+              <button
+                type="button"
+                onClick={triggerPwaInstall}
+                className="min-h-[44px] px-4 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-[#d5deea] text-[#10233f] text-sm font-bold cursor-pointer"
+              >
+                {canInstallPwa ? "Install Web App (PWA)" : "Install PWA"}
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={apkHref}
-              download
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-2xl bg-[#1d5be0] hover:bg-[#1748b8] text-white text-sm font-bold"
-            >
-              <Download className="w-4 h-4" />
-              <span>Get APK</span>
-            </a>
-            <button
-              type="button"
-              onClick={triggerPwaInstall}
-              className="min-h-[44px] px-4 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-[#d5deea] text-[#10233f] text-sm font-bold cursor-pointer"
-            >
-              {canInstallPwa ? "Install PWA" : "Web App"}
-            </button>
+
+          <div className="p-3.5 rounded-2xl bg-[#f4f8fd] border border-[#d5deea] text-xs space-y-1.5">
+            <div className="font-extrabold text-[#10233f]">
+              Install on iPhone / iPad (iOS Safari PWA)
+            </div>
+            <ol className="list-decimal list-inside space-y-1 text-[#4a5d7a]">
+              <li>
+                Open <strong className="text-[#10233f]">https://alertminder.vercel.app</strong> in{" "}
+                <strong className="text-[#10233f]">Safari</strong> on your iPhone.
+              </li>
+              <li>
+                Tap the <strong className="text-[#10233f]">Share</strong> button (square with upward arrow) at the bottom bar.
+              </li>
+              <li>
+                Scroll down and tap <strong className="text-[#10233f]">Add to Home Screen</strong> &rarr; <strong className="text-[#10233f]">Add</strong>. Launch AlertMinder full-screen from your Home Screen with the exact same synced account.
+              </li>
+            </ol>
           </div>
         </section>
       )}

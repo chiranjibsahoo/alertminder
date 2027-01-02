@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarCheck2, CheckCircle2, Clock, X } from "lucide-react";
 import { formatMoneyINR } from "@/lib/v2/dates";
+import { fetchV2Bootstrap, getV2CacheSnapshot } from "@/lib/v2/client-cache";
 import type { Reminder } from "@/lib/types";
 import type { V2Payment } from "@/lib/v2/store";
 
@@ -40,9 +41,12 @@ export function MonthlyReviewCard({
       };
     }, []);
 
+  const cached = getV2CacheSnapshot();
   const [dismissedLocal, setDismissedLocal] = useState<string | null>(null);
-  const [prevPayments, setPrevPayments] = useState<V2Payment[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [prevPayments, setPrevPayments] = useState<V2Payment[]>(() =>
+    cached ? cached.payments.filter((p) => p.billing_month === prevMonthKey) : []
+  );
+  const [loaded, setLoaded] = useState(Boolean(cached));
 
   useEffect(() => {
     try {
@@ -55,14 +59,14 @@ export function MonthlyReviewCard({
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/v2/payments?month=${encodeURIComponent(prevMonthKey)}`, {
-      cache: "no-store",
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (alive && data?.payments) setPrevPayments(data.payments);
+    fetchV2Bootstrap(false)
+      .then((snap) => {
+        if (alive && snap) {
+          setPrevPayments(
+            snap.payments.filter((p) => p.billing_month === prevMonthKey)
+          );
+        }
       })
-      .catch(() => {})
       .finally(() => {
         if (alive) setLoaded(true);
       });

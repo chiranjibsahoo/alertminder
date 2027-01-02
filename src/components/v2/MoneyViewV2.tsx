@@ -16,6 +16,10 @@ import { CategoryPillV2 } from "@/components/v2/CategoryPillV2";
 import { OnTimeRecordCard } from "@/components/v2/OnTimeRecordCard";
 import { SubscriptionsBudgetsCard } from "@/components/v2/SubscriptionsBudgetsCard";
 import { useV2 } from "@/components/v2/UiProvider";
+import {
+  fetchV2Bootstrap,
+  getV2CacheSnapshot,
+} from "@/lib/v2/client-cache";
 import { formatMoneyINR, formatShortDate } from "@/lib/v2/dates";
 import type { Reminder, ReminderCategory } from "@/lib/types";
 import type { V2Payment } from "@/lib/v2/store";
@@ -162,15 +166,20 @@ export function MoneyViewV2({
 }) {
   const fOnTimeRecord = useV2("onTimeRecord");
   const fSubscriptions = useV2("subscriptions");
-  const [reminders, setReminders] = useState<Reminder[]>(() =>
-    initialReminders ? initialReminders : []
+  const cachedSeed = getV2CacheSnapshot();
+  const hasSeed = Boolean(initialReminders || cachedSeed);
+
+  const [reminders, setReminders] = useState<Reminder[]>(
+    () => initialReminders ?? cachedSeed?.reminders ?? []
   );
-  const [payments, setPayments] = useState<V2Payment[]>([]);
-  const [historyStartDate, setHistoryStartDate] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10)
+  const [allPayments, setAllPayments] = useState<V2Payment[]>(
+    () => cachedSeed?.payments ?? []
   );
-  const [loading, setLoading] = useState(!initialReminders);
-  const [hasLoaded, setHasLoaded] = useState(Boolean(initialReminders));
+  const [historyStartDate, setHistoryStartDate] = useState<string>(
+    () => cachedSeed?.historyStartDate ?? new Date().toISOString().slice(0, 10)
+  );
+  const [loading, setLoading] = useState(!hasSeed);
+  const [hasLoaded, setHasLoaded] = useState(hasSeed);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedMonth, setSelectedMonth] = useState(() => {
@@ -178,24 +187,24 @@ export function MoneyViewV2({
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   });
 
-  const fetchMoneyData = useCallback(async (month: string) => {
+  const payments = useMemo(
+    () => allPayments.filter((p) => p.billing_month === selectedMonth),
+    [allPayments, selectedMonth]
+  );
+
+  const fetchMoneyData = useCallback(async (_month?: string) => {
+    void _month;
     setLoading(true);
     setLoadError(null);
     try {
-      const [remRes, payRes] = await Promise.all([
-        fetch("/api/reminders", { cache: "no-store" }),
-        fetch(`/api/v2/payments?month=${encodeURIComponent(month)}`, {
-          cache: "no-store",
-        }),
-      ]);
-      if (!remRes.ok || !payRes.ok) {
+      const snap = await fetchV2Bootstrap(true);
+      if (!snap) {
         setLoadError("Could not load your money summary");
         return;
       }
-      const [rd, pd] = await Promise.all([remRes.json(), payRes.json()]);
-      setReminders(rd.reminders || []);
-      setPayments(pd.payments || []);
-      if (pd.historyStartDate) setHistoryStartDate(pd.historyStartDate);
+      setReminders(snap.reminders);
+      setAllPayments(snap.payments);
+      setHistoryStartDate(snap.historyStartDate);
       setHasLoaded(true);
     } catch {
       setLoadError("Could not load your money summary");
@@ -206,28 +215,25 @@ export function MoneyViewV2({
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/reminders", { cache: "no-store" }),
-      fetch(`/api/v2/payments?month=${encodeURIComponent(selectedMonth)}`, {
-        cache: "no-store",
-      }),
-    ])
-      .then(async ([remRes, payRes]) => {
+    fetchV2Bootstrap(false)
+      .then((snap) => {
         if (!active) return;
-        if (!remRes.ok || !payRes.ok) {
-          setLoadError("Could not load your money summary");
+        if (!snap) {
+          if (!getV2CacheSnapshot()) {
+            setLoadError("Could not load your money summary");
+          }
           return;
         }
-        const [rd, pd] = await Promise.all([remRes.json(), payRes.json()]);
-        if (!active) return;
-        setReminders(rd.reminders || []);
-        setPayments(pd.payments || []);
-        if (pd.historyStartDate) setHistoryStartDate(pd.historyStartDate);
+        setReminders(snap.reminders);
+        setAllPayments(snap.payments);
+        setHistoryStartDate(snap.historyStartDate);
         setHasLoaded(true);
         setLoadError(null);
       })
       .catch(() => {
-        if (active) setLoadError("Could not load your money summary");
+        if (active && !getV2CacheSnapshot()) {
+          setLoadError("Could not load your money summary");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -235,7 +241,7 @@ export function MoneyViewV2({
     return () => {
       active = false;
     };
-  }, [selectedMonth]);
+  }, []);
 
   const shiftMonth = (delta: number) => {
     const [y, m] = selectedMonth.split("-").map(Number);

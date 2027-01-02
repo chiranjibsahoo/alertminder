@@ -35,6 +35,10 @@ import {
   V2RecordsSkeleton,
 } from "@/components/v2/V2LoadStates";
 import {
+  fetchV2Bootstrap,
+  getV2CacheSnapshot,
+} from "@/lib/v2/client-cache";
+import {
   formatMoneyINR,
   formatRelativeDueLabel,
   formatShortDate,
@@ -181,13 +185,15 @@ function RecordsV2Inner({
   fRecordFiles: boolean;
 }) {
   const { quota, notify, openUpgradeModal, refreshSession } = useAuth();
-  const hasServerSeed = fLoading && initialReminders !== null;
+  const cachedSeed = getV2CacheSnapshot();
+  const hasSeed =
+    (fLoading && initialReminders !== null) || Boolean(cachedSeed);
 
-  const [reminders, setReminders] = useState<Reminder[]>(() =>
-    hasServerSeed ? initialReminders! : []
+  const [reminders, setReminders] = useState<Reminder[]>(
+    () => initialReminders ?? cachedSeed?.reminders ?? []
   );
-  const [loadingData, setLoadingData] = useState(!hasServerSeed);
-  const [hasLoaded, setHasLoaded] = useState(hasServerSeed);
+  const [loadingData, setLoadingData] = useState(!hasSeed);
+  const [hasLoaded, setHasLoaded] = useState(hasSeed);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedCategory, setSelectedCategory] =
@@ -287,13 +293,12 @@ function RecordsV2Inner({
     setLoadingData(true);
     setLoadError(null);
     try {
-      const res = await fetch("/api/reminders", { cache: "no-store" });
-      if (!res.ok) {
+      const snap = await fetchV2Bootstrap(true);
+      if (!snap) {
         if (fLoading) setLoadError("Could not load your alerts");
         return;
       }
-      const rd = await res.json();
-      setReminders(rd.reminders || []);
+      setReminders(snap.reminders);
       setHasLoaded(true);
     } catch {
       if (fLoading) setLoadError("Could not load your alerts");
@@ -304,21 +309,23 @@ function RecordsV2Inner({
 
   useEffect(() => {
     let active = true;
-    fetch("/api/reminders", { cache: "no-store" })
-      .then(async (res) => {
+    fetchV2Bootstrap(false)
+      .then((snap) => {
         if (!active) return;
-        if (!res.ok) {
-          if (fLoading) setLoadError("Could not load your alerts");
+        if (!snap) {
+          if (fLoading && !getV2CacheSnapshot()) {
+            setLoadError("Could not load your alerts");
+          }
           return;
         }
-        const rd = await res.json();
-        if (!active) return;
-        setReminders(rd.reminders || []);
+        setReminders(snap.reminders);
         setHasLoaded(true);
         setLoadError(null);
       })
       .catch(() => {
-        if (active && fLoading) setLoadError("Could not load your alerts");
+        if (active && fLoading && !getV2CacheSnapshot()) {
+          setLoadError("Could not load your alerts");
+        }
       })
       .finally(() => {
         if (active) setLoadingData(false);

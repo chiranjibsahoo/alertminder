@@ -39,6 +39,7 @@ import { GlobalFooter } from "@/components/GlobalFooter";
 import { GoogleCalendarConnectModal } from "@/components/GoogleCalendarConnectModal";
 import { CommandSearchModal } from "@/components/v2/CommandSearchModal";
 import { useV2, useV2Prefs } from "@/components/v2/UiProvider";
+import { clearV2Cache, prefetchV2Bootstrap } from "@/lib/v2/client-cache";
 
 const DAILY_TOOLS_SUBMENU = [
   { id: "pincode", label: "Pincode Directory", icon: MapPin, color: "text-sky-600" },
@@ -106,6 +107,12 @@ function AppShellV2Inner({
   const [desktopToolsOpen, setDesktopToolsOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  // Clear optimistic pending highlight once route transition completes
+  useEffect(() => {
+    Promise.resolve().then(() => setPendingHref(null));
+  }, [pathname]);
 
   // Remember slim/expanded sidebar preference
   useEffect(() => {
@@ -158,6 +165,38 @@ function AppShellV2Inner({
     notify,
     logout,
   } = useAuth();
+
+  // Pre-warm all primary route bundles + shared V2 data cache in the background for instant <30ms menu clicks
+  useEffect(() => {
+    if (!user) return;
+    prefetchV2Bootstrap();
+    const routesToWarm = [
+      "/",
+      "/records",
+      "/alerts",
+      "/calendar",
+      "/money",
+      "/tools",
+      "/ui/settings",
+    ];
+    const timer = window.setTimeout(() => {
+      for (const r of routesToWarm) {
+        if (r !== pathname) {
+          try {
+            router.prefetch(r);
+          } catch {
+            // ignore prefetch errors
+          }
+        }
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [user, pathname, router]);
+
+  const handleLogout = () => {
+    clearV2Cache();
+    void logout("/login");
+  };
 
   const gcalParam = searchParams.get("gcal");
   useEffect(() => {
@@ -343,26 +382,33 @@ function AppShellV2Inner({
                   : []),
               ].map((item) => {
                 const Icon = item.icon;
+                const effectiveActive = pendingHref
+                  ? pendingHref === item.href
+                  : item.active;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    prefetch
+                    onClick={() => {
+                      if (item.href !== pathname) setPendingHref(item.href);
+                    }}
                     aria-label={item.label}
-                    aria-current={item.active ? "page" : undefined}
+                    aria-current={effectiveActive ? "page" : undefined}
                     title={item.label}
-                    className={`v2-nav-item group flex items-center min-h-[44px] rounded-xl font-semibold border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
+                    className={`v2-nav-item touch-manipulation group flex items-center min-h-[44px] rounded-xl font-semibold border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0] ${
                       sidebarExpanded
                         ? "gap-3 px-3"
                         : "justify-center px-0 w-full"
                     } ${
-                      item.active
+                      effectiveActive
                         ? "v2-nav-item-active bg-[#2563EB] text-white border-[#1d4ed8] shadow-xs"
                         : "bg-sky-50/75 text-sky-950 border-sky-200/90 hover:bg-sky-100/90 hover:border-sky-400"
                     }`}
                   >
                     <Icon
                       className={`w-5 h-5 shrink-0 ${
-                        item.active ? "text-white" : "text-sky-600"
+                        effectiveActive ? "text-white" : "text-sky-600"
                       }`}
                     />
                     {sidebarExpanded && (
@@ -511,7 +557,7 @@ function AppShellV2Inner({
                 )}
                 <button
                   type="button"
-                  onClick={() => logout("/login")}
+                  onClick={handleLogout}
                   aria-label="Sign out"
                   title="Sign out"
                   className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-[#4a5d7a] hover:bg-rose-50 hover:text-[#b3261e] transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d5be0]"
@@ -927,9 +973,13 @@ function AppShellV2Inner({
       >
         <Link
           href="/"
-          onClick={() => setMoreOpen(false)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition border-[1.5px] ${
-            pathname === "/" && !moreOpen
+          prefetch
+          onClick={() => {
+            setMoreOpen(false);
+            if (pathname !== "/") setPendingHref("/");
+          }}
+          className={`touch-manipulation flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition border-[1.5px] ${
+            (pendingHref ? pendingHref === "/" : pathname === "/") && !moreOpen
               ? "bg-gradient-to-r from-[#2563EB] to-indigo-600 text-white border-blue-900 font-extrabold shadow-sm"
               : "text-blue-900 bg-blue-50/75 border-blue-300 font-bold"
           }`}
@@ -940,9 +990,13 @@ function AppShellV2Inner({
 
         <Link
           href="/alerts"
-          onClick={() => setMoreOpen(false)}
-          className={`flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition border-[1.5px] ${
-            pathname.startsWith("/alerts") && !moreOpen
+          prefetch
+          onClick={() => {
+            setMoreOpen(false);
+            if (!pathname.startsWith("/alerts")) setPendingHref("/alerts");
+          }}
+          className={`touch-manipulation flex flex-col items-center justify-center min-h-[44px] py-1.5 rounded-xl text-xs transition border-[1.5px] ${
+            (pendingHref ? pendingHref === "/alerts" : pathname.startsWith("/alerts")) && !moreOpen
               ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white border-amber-900 font-extrabold shadow-sm"
               : "text-amber-950 bg-amber-50/80 border-amber-300 font-bold"
           }`}

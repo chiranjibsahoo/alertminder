@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -76,6 +77,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     msg: string;
     type: "success" | "error" | "info";
   } | null>(null);
+  // UI-V2 START
+  const lastAuthSyncRef = useRef<{ time: number; hadUser: boolean }>({
+    time: 0,
+    hadUser: false,
+  });
+  // UI-V2 END
 
   const notify = useCallback(
     (msg: string, type: "success" | "error" | "info" = "success") => {
@@ -146,6 +153,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [notify, pathname, router]);
 
   useEffect(() => {
+    // UI-V2 START
+    // Avoid redundant /api/auth/me Supabase round-trips on every sidebar/tab click when session was verified < 60s ago
+    const isAuthRoute =
+      pathname === "/login" ||
+      pathname === "/admin/login" ||
+      pathname.startsWith("/auth");
+    if (
+      !isAuthRoute &&
+      lastAuthSyncRef.current.hadUser &&
+      Date.now() - lastAuthSyncRef.current.time < 60_000
+    ) {
+      return;
+    }
+    // UI-V2 END
     let active = true;
     const detected = detectClientPlatform();
     fetch("/api/auth/me", {
@@ -162,9 +183,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (ok && data.authenticated && data.user) {
           setUser(data.user);
           setQuota(data.quota || null);
+          // UI-V2 START
+          lastAuthSyncRef.current = { time: Date.now(), hadUser: true };
+          // UI-V2 END
         } else {
           setUser(null);
           setQuota(null);
+          // UI-V2 START
+          lastAuthSyncRef.current = { time: 0, hadUser: false };
+          // UI-V2 END
           if (
             data.blockedReason &&
             pathname !== "/login" &&

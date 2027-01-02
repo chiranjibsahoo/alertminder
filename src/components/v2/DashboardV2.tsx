@@ -56,6 +56,10 @@ import {
   toLocalYmd,
 } from "@/lib/v2/dates";
 import {
+  fetchV2Bootstrap,
+  getV2CacheSnapshot,
+} from "@/lib/v2/client-cache";
+import {
   DEFAULT_WIDGET_ORDER,
   type V2WidgetId,
 } from "@/lib/v2/phase4-helpers";
@@ -225,18 +229,24 @@ function DashboardV2Inner({
     refreshSession,
   } = useAuth();
 
-  const effectiveUser = fLoading ? user ?? initialUser : user;
-  const hasServerSeed =
-    fLoading && initialReminders !== null && initialAlerts !== null;
+  const cachedSeed = getV2CacheSnapshot();
+  const effectiveUser = fLoading
+    ? user ?? initialUser ?? cachedSeed?.user ?? null
+    : user;
+  const hasSeed =
+    (fLoading && initialReminders !== null && initialAlerts !== null) ||
+    Boolean(cachedSeed);
 
   const [reminders, setReminders] = useState<Reminder[]>(
-    () => (hasServerSeed ? initialReminders! : [])
+    () =>
+      initialReminders ?? cachedSeed?.reminders ?? []
   );
   const [customAlerts, setCustomAlerts] = useState<CustomAlert[]>(
-    () => (hasServerSeed ? initialAlerts! : [])
+    () =>
+      initialAlerts ?? cachedSeed?.alerts ?? []
   );
-  const [loadingData, setLoadingData] = useState(!hasServerSeed);
-  const [hasLoaded, setHasLoaded] = useState(hasServerSeed);
+  const [loadingData, setLoadingData] = useState(!hasSeed);
+  const [hasLoaded, setHasLoaded] = useState(hasSeed);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [tickingKeys, setTickingKeys] = useState<Record<string, boolean>>({});
@@ -270,19 +280,26 @@ function DashboardV2Inner({
   >({});
   const [showClearedToday, setShowClearedToday] = useState(false);
   const [selectedDayYmd, setSelectedDayYmd] = useState<string | null>(null);
-  const [snoozes, setSnoozes] = useState<V2Snooze[]>([]);
+  const [snoozes, setSnoozes] = useState<V2Snooze[]>(
+    () => cachedSeed?.snoozes ?? []
+  );
   const [showSnoozedList, setShowSnoozedList] = useState(false);
   const [snoozeTarget, setSnoozeTarget] = useState<UnifiedTodayItem | null>(
     null
   );
   const [widgetOrder, setWidgetOrder] = useState<V2WidgetId[]>(
-    DEFAULT_WIDGET_ORDER
+    () => cachedSeed?.preferences?.widget_order ?? DEFAULT_WIDGET_ORDER
   );
-  const [hiddenWidgets, setHiddenWidgets] = useState<V2WidgetId[]>([]);
+  const [hiddenWidgets, setHiddenWidgets] = useState<V2WidgetId[]>(
+    () =>
+      (cachedSeed?.preferences?.hidden_widgets ?? []).filter(
+        (id) => id !== "today_queue"
+      )
+  );
   const [layoutModalOpen, setLayoutModalOpen] = useState(false);
   const [dismissedReviewMonth, setDismissedReviewMonth] = useState<
     string | null
-  >(null);
+  >(() => cachedSeed?.preferences?.dismissed_review_month ?? null);
   const [logModalTarget, setLogModalTarget] = useState<{
     id: string;
     title: string;
@@ -300,19 +317,27 @@ function DashboardV2Inner({
     setLoadingData(true);
     setLoadError(null);
     try {
-      const [remRes, alertRes] = await Promise.all([
-        fetch("/api/reminders", { cache: "no-store" }),
-        fetch("/api/custom-alerts", { cache: "no-store" }),
-      ]);
-      if (!remRes.ok || !alertRes.ok) {
+      const snap = await fetchV2Bootstrap(true);
+      if (!snap) {
         if (fLoading) {
           setLoadError("Could not load your alerts");
         }
         return;
       }
-      const [rd, ad] = await Promise.all([remRes.json(), alertRes.json()]);
-      setReminders(rd.reminders || []);
-      setCustomAlerts(ad.alerts || []);
+      setReminders(snap.reminders);
+      setCustomAlerts(snap.alerts);
+      setSnoozes(snap.snoozes);
+      if (snap.preferences) {
+        if (fWidgetLayout) {
+          setWidgetOrder(snap.preferences.widget_order);
+          setHiddenWidgets(
+            snap.preferences.hidden_widgets.filter((id) => id !== "today_queue")
+          );
+        }
+        if (fMonthlyReview) {
+          setDismissedReviewMonth(snap.preferences.dismissed_review_month);
+        }
+      }
       setHasLoaded(true);
     } catch {
       if (fLoading) {
@@ -321,31 +346,40 @@ function DashboardV2Inner({
     } finally {
       setLoadingData(false);
     }
-  }, [fLoading]);
+  }, [fLoading, fMonthlyReview, fWidgetLayout]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/reminders", { cache: "no-store" }),
-      fetch("/api/custom-alerts", { cache: "no-store" }),
-    ])
-      .then(async ([remRes, alertRes]) => {
+    fetchV2Bootstrap(false)
+      .then((snap) => {
         if (!active) return;
-        if (!remRes.ok || !alertRes.ok) {
-          if (fLoading) {
+        if (!snap) {
+          if (fLoading && !getV2CacheSnapshot()) {
             setLoadError("Could not load your alerts");
           }
           return;
         }
-        const [rd, ad] = await Promise.all([remRes.json(), alertRes.json()]);
-        if (!active) return;
-        setReminders(rd.reminders || []);
-        setCustomAlerts(ad.alerts || []);
+        setReminders(snap.reminders);
+        setCustomAlerts(snap.alerts);
+        setSnoozes(snap.snoozes);
+        if (snap.preferences) {
+          if (fWidgetLayout) {
+            setWidgetOrder(snap.preferences.widget_order);
+            setHiddenWidgets(
+              snap.preferences.hidden_widgets.filter(
+                (id) => id !== "today_queue"
+              )
+            );
+          }
+          if (fMonthlyReview) {
+            setDismissedReviewMonth(snap.preferences.dismissed_review_month);
+          }
+        }
         setHasLoaded(true);
         setLoadError(null);
       })
       .catch(() => {
-        if (active && fLoading) {
+        if (active && fLoading && !getV2CacheSnapshot()) {
           setLoadError("Could not load your alerts");
         }
       })
@@ -355,83 +389,14 @@ function DashboardV2Inner({
     return () => {
       active = false;
     };
-  }, [fLoading]);
+  }, [fLoading, fMonthlyReview, fWidgetLayout]);
 
-  // Load active V2 snoozes (Phase 3 Item 14)
+  // Refresh snoozes after explicit snooze/unsnooze mutation
   const fetchSnoozes = useCallback(async () => {
     if (!fLateSnooze) return;
-    try {
-      const res = await fetch("/api/v2/snoozes", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setSnoozes(data.snoozes || []);
-      }
-    } catch {
-      // ignore non-fatal snooze read error
-    }
+    const snap = await fetchV2Bootstrap(true);
+    if (snap) setSnoozes(snap.snoozes);
   }, [fLateSnooze]);
-
-  useEffect(() => {
-    if (!fLateSnooze) return;
-    let active = true;
-    fetch("/api/v2/snoozes", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data) setSnoozes(data.snoozes || []);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [fLateSnooze]);
-
-  // Load V2 dashboard widget layout & monthly review dismissal preferences (Items 5 & 19)
-  useEffect(() => {
-    if (!fWidgetLayout && !fMonthlyReview) return;
-    let active = true;
-    try {
-      const saved = window.localStorage.getItem("am_v2_widget_layout");
-      if (saved && fWidgetLayout) {
-        const parsed = JSON.parse(saved) as {
-          order?: V2WidgetId[];
-          hidden?: V2WidgetId[];
-        };
-        if (Array.isArray(parsed.order) && parsed.order.length > 0) {
-          Promise.resolve().then(() => {
-            if (!active) return;
-            setWidgetOrder(parsed.order!);
-            setHiddenWidgets(
-              (parsed.hidden || []).filter((id) => id !== "today_queue")
-            );
-          });
-        }
-      }
-    } catch {
-      // ignore
-    }
-
-    fetch("/api/v2/preferences", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !data?.preferences) return;
-        const p = data.preferences;
-        if (fWidgetLayout && Array.isArray(p.widget_order)) {
-          setWidgetOrder(p.widget_order);
-          setHiddenWidgets(
-            (p.hidden_widgets || []).filter(
-              (id: V2WidgetId) => id !== "today_queue"
-            )
-          );
-        }
-        if (fMonthlyReview && p.dismissed_review_month) {
-          setDismissedReviewMonth(p.dismissed_review_month);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [fWidgetLayout, fMonthlyReview]);
 
   const activeSnoozeMap = useMemo(() => {
     const map = new Map<string, V2Snooze>();

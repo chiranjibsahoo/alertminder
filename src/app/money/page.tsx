@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { V2_FEATURES } from "@/lib/v2/flags";
 import { getUiMode } from "@/lib/v2/mode";
-import { getV2ServerBootstrap } from "@/lib/v2/server-data";
 import { MoneyViewV2 } from "@/components/v2/MoneyViewV2";
 
 export default async function MoneyPage() {
@@ -25,6 +24,5 @@ export default async function MoneyPage() {
     );
   }
 
-  const boot = await getV2ServerBootstrap({ includeReminders: true });
-  return <MoneyViewV2 initialReminders={boot.reminders} />;
+  return <MoneyViewV2 />;
 }

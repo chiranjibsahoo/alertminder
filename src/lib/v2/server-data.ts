@@ -30,19 +30,21 @@ export async function getV2ServerBootstrap(options: {
     if (!payload) {
       return { user: null, reminders: null, alerts: null };
     }
-    const user = await getProfileById(payload.uid);
+
+    // Run profile + reminders + alerts in ONE parallel batch (zero sequential waterfall)
+    const [user, reminders, alerts] = await Promise.all([
+      getProfileById(payload.uid),
+      options.includeReminders
+        ? listRemindersForUser(payload.uid)
+        : Promise.resolve(null),
+      options.includeAlerts
+        ? listCustomAlertsForUser(payload.uid)
+        : Promise.resolve(null),
+    ]);
+
     if (!user || !user.is_active) {
       return { user: null, reminders: null, alerts: null };
     }
-
-    const [reminders, alerts] = await Promise.all([
-      options.includeReminders
-        ? listRemindersForUser(user.id)
-        : Promise.resolve(null),
-      options.includeAlerts
-        ? listCustomAlertsForUser(user.id)
-        : Promise.resolve(null),
-    ]);
 
     return { user, reminders, alerts };
   } catch {

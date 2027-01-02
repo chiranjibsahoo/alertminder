@@ -8,6 +8,11 @@ import {
   evaluateBudgetStatus,
 } from "@/lib/v2/phase4-helpers";
 import { formatMoneyINR, formatShortDate } from "@/lib/v2/dates";
+import {
+  fetchV2Bootstrap,
+  getV2CacheSnapshot,
+  patchV2Cache,
+} from "@/lib/v2/client-cache";
 import type { Reminder, ReminderCategory } from "@/lib/types";
 import type { V2Budget } from "@/lib/v2/store";
 
@@ -34,19 +39,17 @@ export function SubscriptionsBudgetsCard({
   monthlyCategorySpend: Record<string, number>;
 }) {
   const { notify } = useAuth();
-  const [budgets, setBudgets] = useState<V2Budget[]>([]);
+  const cached = getV2CacheSnapshot();
+  const [budgets, setBudgets] = useState<V2Budget[]>(() => cached?.budgets ?? []);
   const [editingCat, setEditingCat] = useState<string | null>(null);
   const [limitDraft, setLimitDraft] = useState("");
   const [savingBudget, setSavingBudget] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/v2/budgets", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (alive && Array.isArray(data?.budgets)) setBudgets(data.budgets);
-      })
-      .catch(() => {});
+    fetchV2Bootstrap(false).then((snap) => {
+      if (alive && snap) setBudgets(snap.budgets);
+    });
     return () => {
       alive = false;
     };
@@ -111,12 +114,23 @@ export function SubscriptionsBudgetsCard({
       const data = await res.json();
       if (data.deleted) {
         setBudgets((prev) => prev.filter((b) => b.category !== category));
+        patchV2Cache((c) => ({
+          ...c,
+          budgets: c.budgets.filter((b) => b.category !== category),
+        }));
         notify(`Cleared monthly limit for ${category}.`);
       } else if (data.budget) {
         setBudgets((prev) => {
           const filtered = prev.filter((b) => b.category !== category);
           return [...filtered, data.budget];
         });
+        patchV2Cache((c) => ({
+          ...c,
+          budgets: [
+            ...c.budgets.filter((b) => b.category !== category),
+            data.budget,
+          ],
+        }));
         notify(`Saved ${formatMoneyINR(val)} monthly limit for ${category}.`);
       }
       setEditingCat(null);

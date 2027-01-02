@@ -10,6 +10,10 @@ import { AlertTypePillV2 } from "@/components/v2/CategoryPillV2";
 import { useV2 } from "@/components/v2/UiProvider";
 import { V2ErrorState, V2QueueSkeleton } from "@/components/v2/V2LoadStates";
 import {
+  fetchV2Bootstrap,
+  getV2CacheSnapshot,
+} from "@/lib/v2/client-cache";
+import {
   formatStoredDateTime,
   formatStoredTime,
   isSameLocalDay,
@@ -72,13 +76,15 @@ function AlertsV2Inner({
   fCalm: boolean;
 }) {
   const { notify, openUpgradeModal, refreshSession } = useAuth();
-  const hasServerSeed = fLoading && initialAlerts !== null;
+  const cachedSeed = getV2CacheSnapshot();
+  const hasSeed =
+    (fLoading && initialAlerts !== null) || Boolean(cachedSeed);
 
-  const [alerts, setAlerts] = useState<CustomAlert[]>(() =>
-    hasServerSeed ? initialAlerts! : []
+  const [alerts, setAlerts] = useState<CustomAlert[]>(
+    () => initialAlerts ?? cachedSeed?.alerts ?? []
   );
-  const [loading, setLoading] = useState(!hasServerSeed);
-  const [hasLoaded, setHasLoaded] = useState(hasServerSeed);
+  const [loading, setLoading] = useState(!hasSeed);
+  const [hasLoaded, setHasLoaded] = useState(hasSeed);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [logModalTarget, setLogModalTarget] = useState<{
     id: string;
@@ -103,13 +109,12 @@ function AlertsV2Inner({
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await fetch("/api/custom-alerts", { cache: "no-store" });
-      if (!res.ok) {
+      const snap = await fetchV2Bootstrap(true);
+      if (!snap) {
         if (fLoading) setLoadError("Could not load your alerts");
         return;
       }
-      const data = await res.json();
-      setAlerts(data.alerts || []);
+      setAlerts(snap.alerts);
       setHasLoaded(true);
     } catch {
       if (fLoading) setLoadError("Could not load your alerts");
@@ -120,21 +125,23 @@ function AlertsV2Inner({
 
   useEffect(() => {
     let active = true;
-    fetch("/api/custom-alerts", { cache: "no-store" })
-      .then(async (res) => {
+    fetchV2Bootstrap(false)
+      .then((snap) => {
         if (!active) return;
-        if (!res.ok) {
-          if (fLoading) setLoadError("Could not load your alerts");
+        if (!snap) {
+          if (fLoading && !getV2CacheSnapshot()) {
+            setLoadError("Could not load your alerts");
+          }
           return;
         }
-        const data = await res.json();
-        if (!active) return;
-        setAlerts(data.alerts || []);
+        setAlerts(snap.alerts);
         setHasLoaded(true);
         setLoadError(null);
       })
       .catch(() => {
-        if (active && fLoading) setLoadError("Could not load your alerts");
+        if (active && fLoading && !getV2CacheSnapshot()) {
+          setLoadError("Could not load your alerts");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);

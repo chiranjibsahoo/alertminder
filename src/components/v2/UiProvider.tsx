@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { isOn, type UiMode, type V2Feature } from "@/lib/v2/flags";
+import { fetchV2Bootstrap } from "@/lib/v2/client-cache";
 import { translateV2, type V2I18nKey } from "@/lib/v2/i18n";
 import type { V2Language, V2ThemeMode } from "@/lib/v2/store";
 
@@ -102,13 +103,12 @@ export function UiProvider({
       setLanguageState(activeLang);
     });
 
-    // Fetch saved per-user preferences if authenticated
+    // Share the single parallel V2 bootstrap call instead of firing an extra /api/v2/preferences request
     let alive = true;
-    fetch("/api/v2/preferences", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!alive || !data?.preferences) return;
-        const p = data.preferences;
+    fetchV2Bootstrap(false)
+      .then((snap) => {
+        const p = snap?.preferences;
+        if (!alive || !p) return;
         if (
           fThemes &&
           (p.theme_mode === "light" ||

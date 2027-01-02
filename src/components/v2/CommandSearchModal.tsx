@@ -22,6 +22,7 @@ import {
 import { V2Modal } from "@/components/v2/V2Modal";
 import { useV2Prefs } from "@/components/v2/UiProvider";
 import { formatMoneyINR, formatShortDate, formatStoredTime } from "@/lib/v2/dates";
+import { fetchV2Bootstrap, getV2CacheSnapshot } from "@/lib/v2/client-cache";
 import type { CustomAlert, Reminder } from "@/lib/types";
 
 interface SearchResultItem {
@@ -175,26 +176,20 @@ export function CommandSearchModal({
   const router = useRouter();
   const { t } = useV2Prefs();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const cached = getV2CacheSnapshot();
   const [query, setQuery] = useState("");
-  const [records, setRecords] = useState<Reminder[]>([]);
-  const [alerts, setAlerts] = useState<CustomAlert[]>([]);
+  const [records, setRecords] = useState<Reminder[]>(() => cached?.reminders ?? []);
+  const [alerts, setAlerts] = useState<CustomAlert[]>(() => cached?.alerts ?? []);
   const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 30);
-    Promise.all([
-      fetch("/api/reminders", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : { reminders: [] }))
-        .catch(() => ({ reminders: [] })),
-      fetch("/api/custom-alerts", { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : { alerts: [] }))
-        .catch(() => ({ alerts: [] })),
-    ]).then(([rd, ad]) => {
-      if (!alive) return;
-      setRecords(rd.reminders || []);
-      setAlerts(ad.alerts || []);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
+    fetchV2Bootstrap(false).then((snap) => {
+      if (!alive || !snap) return;
+      setRecords(snap.reminders);
+      setAlerts(snap.alerts);
     });
     return () => {
       alive = false;

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { V2_FEATURES } from "@/lib/v2/flags";
 import { getUiMode } from "@/lib/v2/mode";
-import { getV2ServerBootstrap } from "@/lib/v2/server-data";
 import { BillCalendarV2 } from "@/components/v2/BillCalendarV2";
 
 export default async function CalendarPage() {
@@ -25,15 +24,5 @@ export default async function CalendarPage() {
     );
   }
 
-  const boot = await getV2ServerBootstrap({
-    includeReminders: true,
-    includeAlerts: true,
-  });
-
-  return (
-    <BillCalendarV2
-      initialReminders={boot.reminders}
-      initialAlerts={boot.alerts}
-    />
-  );
+  return <BillCalendarV2 />;
 }

@@ -10,6 +10,11 @@ import {
   X,
 } from "lucide-react";
 import { getDefaultLocalDateTimeInput } from "@/lib/v2/dates";
+import {
+  fetchV2Bootstrap,
+  getV2CacheSnapshot,
+  patchV2Cache,
+} from "@/lib/v2/client-cache";
 import type { V2Note } from "@/lib/v2/store";
 
 export function PinnedNotesCard({
@@ -21,8 +26,9 @@ export function PinnedNotesCard({
   onNotify: (msg: string, type?: "success" | "error") => void;
   className?: string;
 }) {
-  const [notes, setNotes] = useState<V2Note[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cached = getV2CacheSnapshot();
+  const [notes, setNotes] = useState<V2Note[]>(() => cached?.notes ?? []);
+  const [loading, setLoading] = useState(!cached);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -34,12 +40,10 @@ export function PinnedNotesCard({
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/v2/notes", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (alive && data?.notes) setNotes(data.notes);
+    fetchV2Bootstrap(false)
+      .then((snap) => {
+        if (alive && snap) setNotes(snap.notes);
       })
-      .catch(() => {})
       .finally(() => {
         if (alive) setLoading(false);
       });
@@ -61,7 +65,10 @@ export function PinnedNotesCard({
       });
       if (!res.ok) throw new Error("Failed");
       const data = await res.json();
-      if (data.note) setNotes((prev) => [data.note, ...prev]);
+      if (data.note) {
+        setNotes((prev) => [data.note, ...prev]);
+        patchV2Cache((c) => ({ ...c, notes: [data.note, ...c.notes] }));
+      }
       setDraft("");
       onNotify("Pinned note saved.");
     } catch {
@@ -74,6 +81,7 @@ export function PinnedNotesCard({
   const handleDeleteNote = async (id: string) => {
     const prev = notes;
     setNotes((curr) => curr.filter((n) => n.id !== id));
+    patchV2Cache((c) => ({ ...c, notes: c.notes.filter((n) => n.id !== id) }));
     try {
       const res = await fetch(`/api/v2/notes?id=${encodeURIComponent(id)}`, {
         method: "DELETE",

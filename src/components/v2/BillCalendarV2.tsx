@@ -34,6 +34,10 @@ import {
   moveAlertIsoToYmd,
 } from "@/lib/v2/calendar-math";
 import {
+  fetchV2Bootstrap,
+  getV2CacheSnapshot,
+} from "@/lib/v2/client-cache";
+import {
   formatMoneyINR,
   formatRelativeDueLabel,
   formatShortDate,
@@ -124,13 +128,15 @@ export function BillCalendarV2({
 }) {
   const { notify } = useAuth();
   const fPageTurn = useV2("pageTurn");
-  const hasSeed = initialReminders !== null && initialAlerts !== null;
+  const cachedSeed = getV2CacheSnapshot();
+  const hasSeed =
+    (initialReminders !== null && initialAlerts !== null) || Boolean(cachedSeed);
 
-  const [reminders, setReminders] = useState<Reminder[]>(() =>
-    hasSeed ? initialReminders! : []
+  const [reminders, setReminders] = useState<Reminder[]>(
+    () => initialReminders ?? cachedSeed?.reminders ?? []
   );
-  const [alerts, setAlerts] = useState<CustomAlert[]>(() =>
-    hasSeed ? initialAlerts! : []
+  const [alerts, setAlerts] = useState<CustomAlert[]>(
+    () => initialAlerts ?? cachedSeed?.alerts ?? []
   );
   const [loading, setLoading] = useState(!hasSeed);
   const [hasLoaded, setHasLoaded] = useState(hasSeed);
@@ -194,17 +200,13 @@ export function BillCalendarV2({
     setLoading(true);
     setLoadError(null);
     try {
-      const [rRes, aRes] = await Promise.all([
-        fetch("/api/reminders", { cache: "no-store" }),
-        fetch("/api/custom-alerts", { cache: "no-store" }),
-      ]);
-      if (!rRes.ok || !aRes.ok) {
+      const snap = await fetchV2Bootstrap(true);
+      if (!snap) {
         setLoadError("Could not load your alerts");
         return;
       }
-      const [rd, ad] = await Promise.all([rRes.json(), aRes.json()]);
-      setReminders(rd.reminders || []);
-      setAlerts(ad.alerts || []);
+      setReminders(snap.reminders);
+      setAlerts(snap.alerts);
       setHasLoaded(true);
     } catch {
       setLoadError("Could not load your alerts");
@@ -214,26 +216,23 @@ export function BillCalendarV2({
   }, []);
 
   useEffect(() => {
-    if (hasSeed) return;
     let active = true;
-    Promise.all([
-      fetch("/api/reminders", { cache: "no-store" }),
-      fetch("/api/custom-alerts", { cache: "no-store" }),
-    ])
-      .then(async ([rRes, aRes]) => {
+    fetchV2Bootstrap(false)
+      .then((snap) => {
         if (!active) return;
-        if (!rRes.ok || !aRes.ok) {
-          setLoadError("Could not load your alerts");
+        if (!snap) {
+          if (!getV2CacheSnapshot()) setLoadError("Could not load your alerts");
           return;
         }
-        const [rd, ad] = await Promise.all([rRes.json(), aRes.json()]);
-        if (!active) return;
-        setReminders(rd.reminders || []);
-        setAlerts(ad.alerts || []);
+        setReminders(snap.reminders);
+        setAlerts(snap.alerts);
         setHasLoaded(true);
+        setLoadError(null);
       })
       .catch(() => {
-        if (active) setLoadError("Could not load your alerts");
+        if (active && !getV2CacheSnapshot()) {
+          setLoadError("Could not load your alerts");
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -241,7 +240,7 @@ export function BillCalendarV2({
     return () => {
       active = false;
     };
-  }, [hasSeed]);
+  }, []);
 
   const allCalendarItems = useMemo<CalendarItem[]>(() => {
     const out: CalendarItem[] = [];

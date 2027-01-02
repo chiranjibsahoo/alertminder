@@ -3,23 +3,25 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Award, CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { computeOnTimeRecord } from "@/lib/v2/phase4-helpers";
+import { fetchV2Bootstrap, getV2CacheSnapshot } from "@/lib/v2/client-cache";
 import type { V2Payment } from "@/lib/v2/store";
 
 export function OnTimeRecordCard() {
+  const cached = getV2CacheSnapshot();
   const [year, setYear] = useState(() => new Date().getFullYear());
-  const [allPayments, setAllPayments] = useState<V2Payment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [allPayments, setAllPayments] = useState<V2Payment[]>(
+    () => cached?.payments ?? []
+  );
+  const [loading, setLoading] = useState(!cached);
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/v2/payments", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (alive && Array.isArray(data?.payments)) {
-          setAllPayments(data.payments);
+    fetchV2Bootstrap(false)
+      .then((snap) => {
+        if (alive && snap) {
+          setAllPayments(snap.payments);
         }
       })
-      .catch(() => {})
       .finally(() => {
         if (alive) setLoading(false);
       });
